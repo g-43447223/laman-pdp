@@ -1,0 +1,480 @@
+/* =====================================================================
+   Laman PdP — logik aplikasi.
+   TIDAK PERLU diubah. Semua kandungan datang daripada Google Sheet.
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  // ---------- Elemen asas (warna & sticker lalai) ----------
+  var ELEMEN = [
+    { kod: "profil",      tab: "Profil",      tajuk: "Profil Guru",                 ikon: "👤", warna: "#2563eb", stk: ["📚", "🕌", "⭐", "✏️"] },
+    { kod: "dskp",        tab: "DSKP",        tajuk: "DSKP",                        ikon: "📘", warna: "#059669", stk: ["📖", "🌙", "🎯", "✅"] },
+    { kod: "rpt",         tab: "RPT",         tajuk: "Rancangan Pengajaran Tahunan",ikon: "🗓️", warna: "#7c3aed", stk: ["🗓️", "🧭", "📈", "🧩"] },
+    { kod: "rph",         tab: "RPH",         tajuk: "Rancangan Pengajaran Harian", ikon: "📝", warna: "#dc2626", stk: ["📝", "💡", "📎", "⏰"] },
+    { kod: "jadual",      tab: "Jadual",      tajuk: "Jadual Kelas",                ikon: "⏰", warna: "#0891b2", stk: ["⏰", "🔔", "📅", "🎒"] },
+    { kod: "kelas",       tab: "Kelas",       tajuk: "Senarai Kelas & Murid",       ikon: "🏫", warna: "#db2777", stk: ["🏫", "👫", "🎒", "📿"] },
+    { kod: "hasil",       tab: "Hasil Kerja", tajuk: "Hasil Kerja Murid",           ikon: "🎨", warna: "#ca8a04", stk: ["🎨", "🏆", "🖍️", "🌟"] },
+    { kod: "pentaksiran", tab: "Pentaksiran", tajuk: "Pentaksiran",                 ikon: "📊", warna: "#ea580c", stk: ["📊", "🏅", "🔍", "💯"] }
+  ];
+  var NAMA_SHEET = ["Tetapan", "Elemen", "DSKP", "RPT", "RPH", "Jadual", "Kelas", "Murid", "HasilKerja", "Pentaksiran"];
+  // lajur wajib untuk mengesahkan tab betul (Google memulangkan tab pertama jika nama tab salah)
+  var LAJUR_KUNCI = { Tetapan: "perkara", Elemen: "kod", DSKP: "pautan", RPT: "pautan", RPH: "objektif", Jadual: "hari",
+    Kelas: "guru kelas", Murid: "nama murid", HasilKerja: "gambar", Pentaksiran: "jenis" };
+  var HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+  var CACHE_KEY = "lamanPdP.data.v1";
+
+  var $ = function (s) { return document.querySelector(s); };
+  var D = null, T = {}, aktif = 0, sumber = "contoh", masaKemas = null;
+
+  // ---------- Utiliti ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function nl(s) { return esc(s).replace(/\n/g, "<br>"); }
+  function v(row, key) { // baca lajur tanpa kira huruf besar/kecil
+    if (!row) return "";
+    var k = key.toLowerCase();
+    for (var p in row) if (p.trim().toLowerCase() === k) return String(row[p] == null ? "" : row[p]).trim();
+    return "";
+  }
+  function driveId(u) {
+    var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/);
+    return m && /google\.com/.test(u) ? m[1] : null;
+  }
+  function gambarURL(s) {
+    s = (s || "").trim();
+    if (!s) return "";
+    var id = driveId(s);
+    if (id) return "https://lh3.googleusercontent.com/d/" + id + "=w1200";
+    if (/^(https?:|data:)/.test(s)) return s;
+    if (window.GAMBAR_TERBENAM && window.GAMBAR_TERBENAM[s]) return window.GAMBAR_TERBENAM[s]; // versi Google Sites
+    return "gambar/" + s;
+  }
+  function pautanURL(s) { s = (s || "").trim(); return /^https?:\/\//.test(s) ? s : ""; }
+  function keTarikh(s) { // terima 12/1/2026 (hari/bulan/tahun) atau 2026-01-12
+    var m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    return m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(s);
+  }
+  function tarikh(s) {
+    if (!s) return "";
+    var d = keTarikh(s);
+    if (isNaN(d)) return s;
+    return d.toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" });
+  }
+  function tarikhNilai(s) { var d = keTarikh(s); return isNaN(d) ? 0 : d.getTime(); }
+  function kosong(tab, teks) {
+    return '<div class="empty">' + (teks || "Belum ada maklumat.") + '<br>Tambah dalam Google Sheet, tab <b>' + esc(tab) + "</b>.</div>";
+  }
+
+  // ---------- CSV ----------
+  function parseCSV(text) {
+    var rows = [], row = [], f = "", q = false, i, c;
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+      else if (c !== "\r") f += c;
+    }
+    if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    if (!rows.length) return [];
+    var head = rows[0].map(function (h) { return h.trim(); });
+    return rows.slice(1).map(function (r) {
+      var o = {}; head.forEach(function (h, j) { if (h) o[h] = r[j] || ""; }); return o;
+    }).filter(function (o) { return Object.keys(o).some(function (k) { return String(o[k]).trim(); }); });
+  }
+
+  // ---------- Muat data ----------
+  function idSheet() {
+    var p = (window.PAUTAN_GOOGLE_SHEET || "").trim();
+    if (!p) return null;
+    var m = p.match(/\/spreadsheets\/d\/([\w-]+)/);
+    return m ? m[1] : (/^[\w-]{25,}$/.test(p) ? p : null);
+  }
+  function semakKunci(nama, rows) {
+    var kunci = LAJUR_KUNCI[nama];
+    if (rows.length && kunci && !Object.keys(rows[0]).some(function (k) { return k.toLowerCase() === kunci; })) return [];
+    return rows;
+  }
+  // Cara 1: muat CSV terus
+  function ambilCSV(id, nama) {
+    var url = "https://docs.google.com/spreadsheets/d/" + id + "/gviz/tq?tqx=out:csv&headers=1&sheet=" +
+      encodeURIComponent(nama) + "&t=" + Date.now();
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }).then(function (t) {
+      if (/^\s*<!DOCTYPE|<html/i.test(t)) throw new Error("Sheet tidak dikongsi secara awam");
+      return parseCSV(t);
+    });
+  }
+  // Cara 2 (sandaran, contohnya dalam Google Sites): muat melalui tag <script>
+  var bilJ = 0;
+  function ambilJSONP(id, nama) {
+    return new Promise(function (ok, gagal) {
+      var cb = "__pdp" + (++bilJ) + "_" + Date.now(), s = document.createElement("script");
+      var masa = setTimeout(function () { bersih(); gagal(new Error("Tamat masa")); }, 15000);
+      function bersih() { clearTimeout(masa); delete window[cb]; s.remove(); }
+      window[cb] = function (res) {
+        bersih();
+        if (!res || res.status === "error" || !res.table) return gagal(new Error("Sheet tidak dikongsi secara awam"));
+        var cols = res.table.cols.map(function (c) { return (c.label || "").trim(); });
+        ok((res.table.rows || []).map(function (r) {
+          var o = {};
+          cols.forEach(function (h, j) {
+            var c = r.c[j];
+            if (h) o[h] = c ? (c.f != null ? c.f : (c.v != null ? String(c.v) : "")) : "";
+          });
+          return o;
+        }).filter(function (o) { return Object.keys(o).some(function (k) { return String(o[k]).trim(); }); }));
+      };
+      s.onerror = function () { bersih(); gagal(new Error("Tiada sambungan")); };
+      s.src = "https://docs.google.com/spreadsheets/d/" + id + "/gviz/tq?headers=1&tqx=responseHandler:" + cb +
+        "&sheet=" + encodeURIComponent(nama) + "&t=" + Date.now();
+      document.head.appendChild(s);
+    });
+  }
+  var guna = null; // cara yang berjaya diingati
+  function ambilTab(id, nama) {
+    if (guna === "jsonp") return ambilJSONP(id, nama).then(function (r) { return semakKunci(nama, r); });
+    return ambilCSV(id, nama).then(function (r) { guna = "csv"; return semakKunci(nama, r); }, function () {
+      return ambilJSONP(id, nama).then(function (r) { guna = "jsonp"; return semakKunci(nama, r); });
+    });
+  }
+  function muatSheet() {
+    var id = idSheet();
+    if (!id) { setStatus(); return Promise.resolve(); }
+    setStatus("Memuat data terkini…");
+    return Promise.all(NAMA_SHEET.map(function (n) {
+      return ambilTab(id, n).then(function (r) { return [n, r]; }, function (e) { return [n, null, e]; });
+    })).then(function (hasil) {
+      var gagal = hasil.filter(function (h) { return h[1] === null; });
+      if (gagal.length === hasil.length) throw gagal[0][2];
+      var data = {};
+      hasil.forEach(function (h) { data[h[0]] = h[1] || []; });
+      D = data; sumber = "sheet"; masaKemas = new Date().toISOString();
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: D, masa: masaKemas, id: id })); } catch (e) {}
+      paparSemua();
+    }).catch(function (e) {
+      setStatus("⚠️ Gagal memuat Google Sheet (" + e.message + "). Memaparkan data simpanan.");
+    });
+  }
+
+  // ---------- Bina tema & data elemen ----------
+  function sediakan() {
+    T = {};
+    (D.Tetapan || []).forEach(function (r) { var k = v(r, "Perkara"); if (k) T[k.toLowerCase()] = v(r, "Nilai"); });
+    var ubah = {};
+    (D.Elemen || []).forEach(function (r) { var k = v(r, "Kod").toLowerCase(); if (k) ubah[k] = r; });
+    ELEMEN.forEach(function (e) {
+      var r = ubah[e.kod];
+      e.namaTab = (r && v(r, "Nama Tab")) || e.tab;
+      e.tajukP = (r && v(r, "Tajuk")) || e.tajuk;
+      e.penerangan = (r && v(r, "Penerangan")) || "";
+      var w = r && v(r, "Warna");
+      e.w = /^#?[0-9a-f]{6}$/i.test(w || "") ? (w[0] === "#" ? w : "#" + w) : e.warna;
+    });
+  }
+
+  // ---------- Lukisan vektor sekolah ----------
+  function svgSekolah() {
+    var win = "";
+    for (var f = 0; f < 3; f++) for (var c = 0; c < 9; c++) {
+      if (c === 4) continue;
+      win += '<rect x="' + (92 + c * 24) + '" y="' + (128 + f * 34) + '" width="15" height="18" rx="2" fill="#5b8fd6"/>' +
+             '<rect x="' + (92 + c * 24) + '" y="' + (128 + f * 34) + '" width="15" height="6" rx="2" fill="#8fb8ee"/>';
+    }
+    return '<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">' +
+      '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa7f0"/><stop offset="1" stop-color="#d7ecff"/></linearGradient>' +
+      '<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cbf4a"/><stop offset="1" stop-color="#2f8a34"/></linearGradient></defs>' +
+      '<rect width="400" height="300" fill="url(#sky)"/>' +
+      '<g fill="#fff" opacity=".95"><ellipse cx="70" cy="70" rx="38" ry="16"/><ellipse cx="96" cy="60" rx="26" ry="18"/><ellipse cx="300" cy="56" rx="42" ry="16"/><ellipse cx="330" cy="46" rx="26" ry="16"/><ellipse cx="200" cy="92" rx="30" ry="10"/></g>' +
+      // bangunan
+      '<rect x="78" y="112" width="244" height="120" fill="#f4e9d6"/>' +
+      '<rect x="72" y="104" width="256" height="12" rx="3" fill="#c0463c"/>' +
+      '<rect x="78" y="152" width="244" height="5" fill="#d9c6a8"/><rect x="78" y="186" width="244" height="5" fill="#d9c6a8"/>' +
+      '<rect x="178" y="92" width="44" height="140" fill="#efe1c8"/><path d="M172 92 L200 72 L228 92 Z" fill="#c0463c"/>' +
+      '<rect x="190" y="200" width="20" height="32" rx="2" fill="#7a4b2a"/>' + win +
+      '<rect x="186" y="104" width="28" height="10" rx="2" fill="#fff"/><rect x="186" y="128" width="28" height="18" rx="2" fill="#5b8fd6"/><rect x="186" y="162" width="28" height="18" rx="2" fill="#5b8fd6"/>' +
+      // tiang bendera & Jalur Gemilang
+      '<rect x="40" y="70" width="3" height="170" fill="#9aa4b2"/>' +
+      '<g transform="translate(43 72)">' +
+        [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<rect y="' + (i * 5.4) + '" width="50" height="2.7" fill="#cc0001"/><rect y="' + (i * 5.4 + 2.7) + '" width="50" height="2.7" fill="#fff"/>'; }).join("") +
+        '<rect width="25" height="18.9" fill="#010066"/><circle cx="9" cy="9.4" r="6" fill="#fc0"/><circle cx="10.8" cy="9.4" r="5" fill="#010066"/>' +
+        '<path d="M18 4.6l1 3.4 3.4-.9-2.4 2.4 2.4 2.4-3.4-.9-1 3.4-1-3.4-3.4.9 2.4-2.4-2.4-2.4 3.4.9z" fill="#fc0"/></g>' +
+      // pokok & rumput
+      '<path d="M0 228 Q200 214 400 228 V300 H0 Z" fill="url(#grass)"/>' +
+      '<path d="M182 300 L192 232 H208 L218 300 Z" fill="#e8dcc4"/>' +
+      '<g><rect x="20" y="200" width="7" height="34" fill="#7a4b2a"/><circle cx="23" cy="190" r="22" fill="#2e8b3a"/><circle cx="8" cy="204" r="14" fill="#38a046"/><circle cx="38" cy="202" r="15" fill="#38a046"/></g>' +
+      '<g><rect x="360" y="196" width="7" height="38" fill="#7a4b2a"/><circle cx="364" cy="184" r="24" fill="#2e8b3a"/><circle cx="346" cy="200" r="15" fill="#38a046"/><circle cx="384" cy="198" r="16" fill="#38a046"/></g>' +
+      '<g fill="#3fa94b"><circle cx="100" cy="236" r="12"/><circle cx="116" cy="238" r="10"/><circle cx="292" cy="236" r="12"/><circle cx="308" cy="238" r="10"/></g>' +
+      "</svg>";
+  }
+
+  // ---------- Paparan ----------
+  function paparKepala() {
+    var sek = T.sekolah || "Sekolah";
+    $("#namaSekolah").textContent = sek;
+    $("#moto").textContent = T.moto_sekolah || "";
+    var lg = gambarURL(T.logo_sekolah || "logo-sekolah.png");
+    $("#logo").src = lg;
+    document.title = (T.nama_guru ? T.nama_guru + " · " : "") + "Laman PdP " + sek;
+  }
+
+  function paparCarousel() {
+    var guru = gambarURL(T.gambar_guru || "guru.png");
+    var nama = T.nama_guru || "Nama Guru";
+    var seni = T.gambar_sekolah ? '<img src="' + esc(gambarURL(T.gambar_sekolah)) + '" alt="">' : svgSekolah();
+    $("#carousel").innerHTML = ELEMEN.map(function (e, i) {
+      var profil = e.kod === "profil";
+      return '<article class="card" data-i="' + i + '" style="--c2:' + e.w + '" aria-label="' + esc(e.tajukP) + '">' +
+        '<span class="kicker">' + esc(profil ? (T.jawatan || "Guru") : nama) + "</span>" +
+        "<h1>" + esc(profil ? nama : e.tajukP) + "</h1>" +
+        '<div class="stage">' +
+          (profil ? '<div class="school-art">' + seni + "</div>" : '<div class="orb"></div>') +
+          '<img class="guru" src="' + esc(guru) + '" alt="' + esc(nama) + '" ' + (i ? 'loading="lazy"' : "") + ">" +
+          e.stk.map(function (s, j) { return '<span class="stk s' + (j + 1) + '"><span class="ht"></span><span class="em">' + s + "</span></span>"; }).join("") +
+        "</div></article>";
+    }).join("");
+    $("#tabs").innerHTML = ELEMEN.map(function (e, i) {
+      return '<button class="tab" data-i="' + i + '">' + esc(e.namaTab) + "</button>";
+    }).join("");
+    $("#menuList").innerHTML = ELEMEN.map(function (e, i) {
+      return '<button data-i="' + i + '">' + e.ikon + " " + esc(e.namaTab) + "</button>";
+    }).join("");
+  }
+
+  function dokumen(tab, rows, kumpulLajur, ikon) {
+    if (!rows.length) return kosong(tab);
+    var kump = {}, urutan = [];
+    rows.forEach(function (r) {
+      var g = v(r, kumpulLajur) || "Lain-lain";
+      if (!kump[g]) { kump[g] = []; urutan.push(g); }
+      kump[g].push(r);
+    });
+    return urutan.map(function (g) {
+      return '<div class="group-title">' + esc(g) + '</div><div class="list">' + kump[g].map(function (r) {
+        var url = pautanURL(v(r, "Pautan"));
+        var sub = [v(r, "Jenis"), v(r, "Catatan")].filter(Boolean).join(" · ");
+        var isi = '<span class="ic">' + ikon + '</span><span class="tx"><b>' + esc(v(r, "Tajuk")) + "</b>" +
+          (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+          (url ? '<span class="go">Buka ↗</span>' : '<span class="go off">Akan datang</span>');
+        return url ? '<a class="item" href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
+                   : '<div class="item">' + isi + "</div>";
+      }).join("") + "</div>";
+    }).join("");
+  }
+
+  var PAPAR = {
+    profil: function () {
+      var info = [["Jawatan", T.jawatan], ["Mata Pelajaran", T.mata_pelajaran], ["Sekolah", T.sekolah],
+        ["Kelulusan", T.kelulusan], ["Pengalaman", T.pengalaman], ["Sesi", T.sesi], ["E-mel", T.emel]]
+        .filter(function (x) { return x[1]; });
+      var kelas = (D.Kelas || []).map(function (r) { return v(r, "Kelas"); }).filter(Boolean);
+      return (T.kata_aluan ? '<p class="lead">' + nl(T.kata_aluan) + "</p>" : "") +
+        '<dl class="info">' + info.map(function (x) {
+          var val = x[0] === "E-mel" ? '<a href="mailto:' + esc(x[1]) + '">' + esc(x[1]) + "</a>" : nl(x[1]);
+          return "<div><dt>" + x[0] + "</dt><dd>" + val + "</dd></div>";
+        }).join("") + "</dl>" +
+        (kelas.length ? '<div class="group-title">Kelas yang diajar</div><div class="chips">' +
+          kelas.map(function (k) { return '<span class="chip">' + esc(k) + "</span>"; }).join("") + "</div>" : "");
+    },
+    dskp: function () { return dokumen("DSKP", D.DSKP || [], "Tahun", "📘"); },
+    rpt: function () { return dokumen("RPT", D.RPT || [], "Tahun", "🗓️"); },
+    pentaksiran: function () { return dokumen("Pentaksiran", D.Pentaksiran || [], "Kelas", "📊"); },
+    rph: function () {
+      var rows = (D.RPH || []).slice().sort(function (a, b) { return tarikhNilai(v(b, "Tarikh")) - tarikhNilai(v(a, "Tarikh")); });
+      if (!rows.length) return kosong("RPH");
+      var kelas = []; rows.forEach(function (r) { var k = v(r, "Kelas"); if (k && kelas.indexOf(k) < 0) kelas.push(k); });
+      return '<div class="chips" id="rphChips"><button class="chip on" data-k="">Semua</button>' +
+        kelas.map(function (k) { return '<button class="chip" data-k="' + esc(k) + '">' + esc(k) + "</button>"; }).join("") +
+        '</div><div class="list" style="margin-top:12px">' + rows.map(function (r) {
+          var url = pautanURL(v(r, "Pautan"));
+          var isi = '<span class="ic">📝</span><span class="tx"><b>' + esc(v(r, "Tajuk")) + "</b><small>" +
+            esc([tarikh(v(r, "Tarikh")), v(r, "Kelas")].filter(Boolean).join(" · ")) + "</small>" +
+            (v(r, "Objektif") ? "<small>🎯 " + esc(v(r, "Objektif")) + "</small>" : "") + "</span>" +
+            (url ? '<span class="go">Buka ↗</span>' : "");
+          var at = ' data-k="' + esc(v(r, "Kelas")) + '"';
+          return url ? '<a class="item rph" ' + at + ' href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
+                     : '<div class="item rph"' + at + ">" + isi + "</div>";
+        }).join("") + "</div>";
+    },
+    jadual: function () {
+      var rows = D.Jadual || [];
+      if (!rows.length) return kosong("Jadual");
+      var hariIni = HARI[new Date().getDay()];
+      var ikut = {}; rows.forEach(function (r) { var h = v(r, "Hari") || "Lain"; (ikut[h] = ikut[h] || []).push(r); });
+      var susun = HARI.filter(function (h) { return ikut[h]; }).concat(Object.keys(ikut).filter(function (h) { return HARI.indexOf(h) < 0; }));
+      return susun.map(function (h) {
+        return '<div class="day' + (h === hariIni ? " today" : "") + '"><h4>' + esc(h) + (h === hariIni ? "<em>HARI INI</em>" : "") + "</h4>" +
+          ikut[h].map(function (r) {
+            return '<div class="slot"><span>' + esc(v(r, "Masa")) + "</span><span><b>" + esc(v(r, "Kelas")) + "</b> · " +
+              esc(v(r, "Subjek")) + (v(r, "Catatan") ? " <small>(" + esc(v(r, "Catatan")) + ")</small>" : "") + "</span></div>";
+          }).join("") + "</div>";
+      }).join("");
+    },
+    kelas: function () {
+      var kelas = D.Kelas || [], murid = D.Murid || [];
+      if (!kelas.length) return kosong("Kelas");
+      return kelas.map(function (r) {
+        var k = v(r, "Kelas");
+        var senarai = murid.filter(function (m) { return v(m, "Kelas") === k; });
+        var sub = [v(r, "Tahun"), v(r, "Guru Kelas") ? "Guru Kelas: " + v(r, "Guru Kelas") : "", v(r, "Catatan")].filter(Boolean).join(" · ");
+        return '<details class="cls"><summary>🏫 <span>' + esc(k) + (sub ? '<br><small style="font-weight:400;color:var(--muted)">' + esc(sub) + "</small>" : "") +
+          '</span><span class="n">' + senarai.length + " murid</span></summary>" +
+          (senarai.length ? "<ol>" + senarai.map(function (m) { return "<li>" + esc(v(m, "Nama Murid")) + "</li>"; }).join("") + "</ol>"
+                          : '<div class="empty" style="padding:6px 10px 16px">Tiada murid. Tambah dalam tab <b>Murid</b>.</div>') +
+          "</details>";
+      }).join("");
+    },
+    hasil: function () {
+      var rows = (D.HasilKerja || []).slice().sort(function (a, b) { return tarikhNilai(v(b, "Tarikh")) - tarikhNilai(v(a, "Tarikh")); });
+      if (!rows.length) return kosong("HasilKerja");
+      return '<div class="gallery">' + rows.map(function (r) {
+        var g = gambarURL(v(r, "Gambar"));
+        return '<button class="work" data-img="' + esc(g) + '" data-cap="' + esc(v(r, "Tajuk") + (v(r, "Penerangan") ? " — " + v(r, "Penerangan") : "")) + '">' +
+          '<div class="ph">' + (g ? '<img src="' + esc(g) + '" alt="' + esc(v(r, "Tajuk")) + '" loading="lazy">' : "🎨") + "</div>" +
+          '<div class="t"><b>' + esc(v(r, "Tajuk")) + "</b><small>" + esc([v(r, "Kelas"), tarikh(v(r, "Tarikh"))].filter(Boolean).join(" · ")) + "</small></div></button>";
+      }).join("") + "</div>";
+    }
+  };
+
+  function paparPanel() {
+    var e = ELEMEN[aktif];
+    $("#desc").textContent = e.penerangan;
+    $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
+      "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" + PAPAR[e.kod]();
+  }
+
+  function paparFooter() {
+    var sek = T.sekolah || "";
+    $("#footer").innerHTML = '<img src="' + esc(gambarURL(T.logo_sekolah || "logo-sekolah.png")) + '" alt="">' +
+      "<b>" + esc(sek) + "</b>" + (T.kod_sekolah ? " · " + esc(T.kod_sekolah) : "") +
+      (T.alamat_sekolah ? "<p>" + nl(T.alamat_sekolah) + "</p>" : "") +
+      "<p>Laman PdP " + esc(T.nama_guru || "") + (T.sesi ? " · Sesi " + esc(T.sesi) : "") + "</p>" +
+      "<p style=\"opacity:.65\">© " + new Date().getFullYear() + " " + esc(sek) + "</p>";
+  }
+
+  function setAktif(i, skrol) {
+    aktif = Math.max(0, Math.min(ELEMEN.length - 1, i));
+    var e = ELEMEN[aktif];
+    document.documentElement.style.setProperty("--c2", e.w);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", e.w);
+    document.querySelectorAll(".card").forEach(function (c, j) { c.classList.toggle("active", j === aktif); });
+    document.querySelectorAll(".tab").forEach(function (t, j) { t.classList.toggle("active", j === aktif); });
+    var tb = document.querySelectorAll(".tab")[aktif];
+    if (tb) { var bar = $("#tabs"); bar.scrollTo({ left: tb.offsetLeft - (bar.clientWidth - tb.offsetWidth) / 2, behavior: "smooth" }); }
+    if (skrol) {
+      var card = document.querySelectorAll(".card")[aktif], car = $("#carousel");
+      car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2 });
+    }
+    paparPanel();
+    try { history.replaceState(null, "", "#" + e.kod); } catch (x) {}
+  }
+
+  function setStatus(teks) {
+    var s = teks || (sumber === "sheet"
+      ? "✅ Data daripada Google Sheet" + (masaKemas ? " · dikemas kini " + new Date(masaKemas).toLocaleString("ms-MY") : "")
+      : idSheet() ? "Memaparkan data simpanan." : "ℹ️ Memaparkan DATA CONTOH. Sambungkan Google Sheet dalam fail tetapan.js.");
+    $("#status").textContent = s;
+  }
+
+  function paparSemua() {
+    sediakan(); paparKepala(); paparCarousel(); paparFooter();
+    requestAnimationFrame(function () { setAktif(aktif, true); });
+    setStatus();
+  }
+
+  // ---------- Interaksi ----------
+  function pasangInteraksi() {
+    var car = $("#carousel"), tunggu = null;
+    car.addEventListener("scroll", function () {
+      clearTimeout(tunggu);
+      tunggu = setTimeout(function () {
+        var tengah = car.scrollLeft + car.clientWidth / 2, best = 0, jarak = 1e9;
+        document.querySelectorAll(".card").forEach(function (c, j) {
+          var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - tengah);
+          if (d < jarak) { jarak = d; best = j; }
+        });
+        if (best !== aktif) setAktif(best, false);
+      }, 90);
+    }, { passive: true });
+
+    $("#tabs").addEventListener("click", function (ev) {
+      var b = ev.target.closest(".tab"); if (b) setAktif(+b.dataset.i, true);
+    });
+    car.addEventListener("click", function (ev) {
+      var c = ev.target.closest(".card"); if (c && +c.dataset.i !== aktif) setAktif(+c.dataset.i, true);
+    });
+    $("#prev").onclick = function () { setAktif(aktif - 1, true); };
+    $("#next").onclick = function () { setAktif(aktif + 1, true); };
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowLeft") setAktif(aktif - 1, true);
+      if (ev.key === "ArrowRight") setAktif(aktif + 1, true);
+      if (ev.key === "Escape") { tutupMenu(); $("#lightbox").hidden = true; }
+    });
+    $("#btnHome").onclick = $("#btnBrand").onclick = function (ev) {
+      ev.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); setAktif(0, true);
+    };
+
+    // panel: penapis RPH & galeri
+    $("#panel").addEventListener("click", function (ev) {
+      var chip = ev.target.closest("#rphChips .chip");
+      if (chip) {
+        document.querySelectorAll("#rphChips .chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
+        document.querySelectorAll(".item.rph").forEach(function (it) {
+          it.style.display = !chip.dataset.k || it.dataset.k === chip.dataset.k ? "" : "none";
+        });
+      }
+      var w = ev.target.closest(".work");
+      if (w && w.dataset.img) {
+        var lb = $("#lightbox"); lb.querySelector("img").src = w.dataset.img; lb.querySelector("p").textContent = w.dataset.cap; lb.hidden = false;
+      }
+    });
+    $("#lightbox").onclick = function () { this.hidden = true; };
+    window.addEventListener("hashchange", function () {
+      ELEMEN.forEach(function (e, i) { if (e.kod === location.hash.slice(1) && i !== aktif) setAktif(i, true); });
+    });
+
+    // menu
+    $("#btnMenu").onclick = function () { $("#menu").hidden = false; $("#menuBackdrop").hidden = false; };
+    $("#menuBackdrop").onclick = tutupMenu;
+    $("#menuList").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button"); if (!b) return;
+      tutupMenu(); setAktif(+b.dataset.i, true); $("#tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("#btnReload").onclick = function () { muatSheet(); };
+
+    // pasang PWA
+    var tunda = null;
+    window.addEventListener("beforeinstallprompt", function (ev) { ev.preventDefault(); tunda = ev; $("#btnInstall").hidden = false; });
+    $("#btnInstall").onclick = function () { if (tunda) { tunda.prompt(); tunda = null; $("#btnInstall").hidden = true; } };
+    var dalamIframe = false; try { dalamIframe = window.self !== window.top; } catch (x) { dalamIframe = true; }
+    var ios = !dalamIframe && /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
+    $("#iosHint").hidden = !ios;
+  }
+  function tutupMenu() { $("#menu").hidden = true; $("#menuBackdrop").hidden = true; }
+
+  // ---------- Mula ----------
+  function mula() {
+    var simpan = null;
+    try { simpan = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
+    if (simpan && simpan.id === idSheet() && simpan.data) { D = simpan.data; sumber = "sheet"; masaKemas = simpan.masa; }
+    else D = window.DATA_CONTOH || {};
+    var hash = location.hash.slice(1);
+    ELEMEN.forEach(function (e, i) { if (e.kod === hash) aktif = i; });
+    pasangInteraksi();
+    paparSemua();
+    muatSheet();
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  }
+  mula();
+})();

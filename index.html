@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Laman PdP Pendidikan Islam</title>
+  <meta name="description" content="Laman rasmi PdP individu guru Pendidikan Islam.">
+  <meta name="theme-color" content="#0b1f5c">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="gambar/ikon-192.png">
+  <link rel="apple-touch-icon" href="gambar/ikon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" id="btnBrand">
+      <img id="logo" src="gambar/logo-sekolah.png" alt="Logo sekolah">
+      <span><b id="namaSekolah">Sekolah</b><small id="moto"></small></span>
+    </a>
+    <div class="actions">
+      <button class="icon-btn" id="btnHome" aria-label="Laman utama">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn ring" id="btnMenu" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="carousel" id="carousel" aria-roledescription="carousel"></div>
+      <button class="nav-arrow prev" id="prev" aria-label="Sebelum">‹</button>
+      <button class="nav-arrow next" id="next" aria-label="Seterusnya">›</button>
+    </section>
+
+    <nav class="tabs glass" id="tabs" aria-label="Elemen"></nav>
+
+    <p class="desc" id="desc"></p>
+
+    <section class="panel glass" id="panel" aria-live="polite"></section>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <div class="sheet-backdrop" id="menuBackdrop" hidden></div>
+  <aside class="sheet glass" id="menu" hidden>
+    <div class="sheet-handle"></div>
+    <h3>Menu</h3>
+    <div class="menu-list" id="menuList"></div>
+    <button class="btn wide" id="btnInstall" hidden>📲 Pasang sebagai Aplikasi</button>
+    <p class="hint" id="iosHint" hidden>Di iPhone: tekan butang <b>Kongsi</b> ⬆️ dan pilih <b>Add to Home Screen</b>.</p>
+    <button class="btn wide ghost" id="btnReload">🔄 Muat semula data</button>
+    <p class="hint" id="status"></p>
+  </aside>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><p></p></div>
+
+  <script src="tetapan.js"></script>
+  <script src="data/contoh.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

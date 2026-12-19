@@ -1,0 +1,16 @@
+{
+  "name": "Laman PdP Pendidikan Islam",
+  "short_name": "PdP Ustaz",
+  "description": "Laman PdP individu guru Pendidikan Islam SK Pulau Indah",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1f5c",
+  "theme_color": "#0b1f5c",
+  "icons": [
+    { "src": "gambar/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "gambar/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

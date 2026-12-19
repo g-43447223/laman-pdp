@@ -1,0 +1,13 @@
+// =====================================================================
+//  TETAPAN LAMAN  (ini SAHAJA fail yang perlu diubah, dan SEKALI sahaja)
+// =====================================================================
+//
+//  Tampal pautan Google Sheet anda di antara dua tanda petik di bawah.
+//  Contoh:
+//  var PAUTAN_GOOGLE_SHEET = "https://docs.google.com/spreadsheets/d/1AbCdEf.../edit";
+//
+//  Jika dibiarkan kosong, laman akan memaparkan DATA CONTOH.
+//  Selepas ini, semua kandungan diurus dalam Google Sheet sahaja.
+// =====================================================================
+
+var PAUTAN_GOOGLE_SHEET = "";
