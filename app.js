@@ -16,7 +16,17 @@
     { kod: "hasil",       tab: "Hasil Kerja", tajuk: "Hasil Kerja Murid",           ikon: "🎨", warna: "#ca8a04", stk: ["🎨", "🏆", "🖍️", "🌟"] },
     { kod: "pentaksiran", tab: "Pentaksiran", tajuk: "Pentaksiran",                 ikon: "📊", warna: "#ea580c", stk: ["📊", "🏅", "🔍", "💯"] }
   ];
-  var NAMA_SHEET = ["Tetapan", "Elemen", "DSKP", "RPT", "RPH", "Jadual", "Kelas", "Murid", "HasilKerja", "Pentaksiran"];
+  // Ikon besar untuk kad selain Profil (garisan putih, viewBox 64x64)
+  var IKON_BESAR = {
+    dskp: '<path d="M8 15c8-4 16-4 24 2 8-6 16-6 24-2v33c-8-3-16-3-24 3-8-6-16-6-24-3z"/><path d="M32 17v34"/><path d="M14 24c4-1 8-1 12 1M14 32c4-1 8-1 12 1M38 25c4-2 8-2 12-1M38 33c4-2 8-2 12-1"/>',
+    rpt: '<rect x="9" y="13" width="46" height="42" rx="8"/><path d="M9 25h46M21 8v10M43 8v10"/><g class="f"><circle cx="20" cy="34" r="2.6"/><circle cx="32" cy="34" r="2.6"/><circle cx="44" cy="34" r="2.6"/><circle cx="20" cy="45" r="2.6"/><circle cx="32" cy="45" r="2.6"/></g><path d="M40 45l3 3 6-6"/>',
+    rph: '<rect x="13" y="11" width="38" height="46" rx="7"/><rect class="f" x="23" y="6" width="18" height="10" rx="4"/><path d="M21 28l4 4 7-7M21 43l4 4 7-7M37 30h7M37 45h7"/>',
+    jadual: '<circle cx="32" cy="34" r="22"/><path d="M32 21v14l9 6M24 6h16M32 6v6"/>',
+    kelas: '<circle cx="23" cy="22" r="8"/><circle cx="43" cy="25" r="6.5"/><path d="M8 52c0-10 6.5-16 15-16s15 6 15 16M40 37c8 0 14 5 14 14"/>',
+    hasil: '<rect x="8" y="12" width="48" height="40" rx="8"/><path d="M8 44l14-14 11 11 7-7 16 16"/><circle class="f" cx="43" cy="24" r="4.5"/>',
+    pentaksiran: '<path d="M10 54h44"/><rect x="13" y="34" width="8" height="16" rx="2.5"/><rect x="28" y="22" width="8" height="28" rx="2.5"/><rect x="43" y="28" width="8" height="22" rx="2.5"/><path d="M14 22l10-9 8 6 14-11"/>'
+  };
+  var NAMA_SHEET =["Tetapan", "Elemen", "DSKP", "RPT", "RPH", "Jadual", "Kelas", "Murid", "HasilKerja", "Pentaksiran"];
   // lajur wajib untuk mengesahkan tab betul (Google memulangkan tab pertama jika nama tab salah)
   var LAJUR_KUNCI = { Tetapan: "perkara", Elemen: "kod", DSKP: "pautan", RPT: "pautan", RPH: "objektif", Jadual: "hari",
     Kelas: "guru kelas", Murid: "nama murid", HasilKerja: "gambar", Pentaksiran: "jenis" };
@@ -24,6 +34,7 @@
   var CACHE_KEY = "lamanPdP.data.v1";
 
   var $ = function (s) { return document.querySelector(s); };
+  var skrolProgram = 0;
   var D = null, T = {}, aktif = 0, sumber = "contoh", masaKemas = null;
 
   // ---------- Utiliti ----------
@@ -236,8 +247,9 @@
         '<span class="kicker">' + esc(profil ? (T.jawatan || "Guru") : nama) + "</span>" +
         "<h1>" + esc(profil ? nama : e.tajukP) + "</h1>" +
         '<div class="stage">' +
-          (profil ? '<div class="school-art">' + seni + "</div>" : '<div class="orb"></div>') +
-          '<img class="guru" src="' + esc(guru) + '" alt="' + esc(nama) + '" ' + (i ? 'loading="lazy"' : "") + ">" +
+          (profil
+            ? '<div class="school-art">' + seni + '</div><img class="guru" src="' + esc(guru) + '" alt="' + esc(nama) + '">'
+            : '<div class="orb"></div><div class="hero-icon"><svg viewBox="0 0 64 64" aria-hidden="true">' + IKON_BESAR[e.kod] + "</svg></div>") +
           e.stk.map(function (s, j) { return '<span class="stk s' + (j + 1) + '"><span class="ht"></span><span class="em">' + s + "</span></span>"; }).join("") +
         "</div></article>";
     }).join("");
@@ -372,7 +384,8 @@
     if (tb) { var bar = $("#tabs"); bar.scrollTo({ left: tb.offsetLeft - (bar.clientWidth - tb.offsetWidth) / 2, behavior: "smooth" }); }
     if (skrol) {
       var card = document.querySelectorAll(".card")[aktif], car = $("#carousel");
-      car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2 });
+      skrolProgram = Date.now(); // abaikan peristiwa skrol semasa carousel bergerak sendiri
+      car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: skrol === "segera" ? "instant" : "smooth" });
     }
     paparPanel();
     try { history.replaceState(null, "", "#" + e.kod); } catch (x) {}
@@ -387,7 +400,7 @@
 
   function paparSemua() {
     sediakan(); paparKepala(); paparCarousel(); paparFooter();
-    requestAnimationFrame(function () { setAktif(aktif, true); });
+    requestAnimationFrame(function () { setAktif(aktif, "segera"); });
     setStatus();
   }
 
@@ -397,6 +410,7 @@
     car.addEventListener("scroll", function () {
       clearTimeout(tunggu);
       tunggu = setTimeout(function () {
+        if (Date.now() - skrolProgram < 800) return;
         var tengah = car.scrollLeft + car.clientWidth / 2, best = 0, jarak = 1e9;
         document.querySelectorAll(".card").forEach(function (c, j) {
           var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - tengah);
