@@ -377,7 +377,7 @@
     var e = ELEMEN[aktif];
     document.documentElement.style.setProperty("--c2", e.w);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", e.w);
+    if (meta) meta.setAttribute("content", "#f5f5f7");
     document.querySelectorAll(".card").forEach(function (c, j) { c.classList.toggle("active", j === aktif); });
     document.querySelectorAll(".tab").forEach(function (t, j) { t.classList.toggle("active", j === aktif); });
     var tb = document.querySelectorAll(".tab")[aktif];
