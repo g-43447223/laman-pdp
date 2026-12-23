@@ -3,7 +3,7 @@ window.DATA_CONTOH = {
  "Tetapan": [
   {
    "Perkara": "nama_guru",
-   "Nilai": "Ustaz Fahmi",
+   "Nilai": "Sir Fahmi",
    "Panduan": "Nama penuh yang dipaparkan sebagai tajuk besar"
   },
   {

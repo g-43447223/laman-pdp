@@ -261,6 +261,31 @@
     }).join("");
   }
 
+  // ---------- Tapisan kelas (RPH, Hasil Kerja, Pentaksiran) ----------
+  // Lajur Kelas boleh diisi: "4 Bestari", "4 Bestari, 4 Cerdas", "Tahun 4" (semua kelas tahun itu) atau "Semua"
+  function kelasBaris(r) {
+    var semua = D.Kelas || [], hasil = [];
+    v(r, "Kelas").split(",").forEach(function (l) {
+      l = l.trim(); if (!l) return;
+      var padan = semua.filter(function (k) {
+        return /^semua( kelas)?$/i.test(l) || v(k, "Tahun").toLowerCase() === l.toLowerCase();
+      }).map(function (k) { return v(k, "Kelas"); });
+      (padan.length ? padan : [l]).forEach(function (k) { if (k && hasil.indexOf(k) < 0) hasil.push(k); });
+    });
+    return hasil;
+  }
+  function atributKelas(r) { return ' data-kelas="' + esc(kelasBaris(r).join("|")) + '"'; }
+  function cipKelas(rows) {
+    var ada = [], susun = (D.Kelas || []).map(function (k) { return v(k, "Kelas"); });
+    rows.forEach(function (r) { kelasBaris(r).forEach(function (k) { if (ada.indexOf(k) < 0) ada.push(k); }); });
+    if (ada.length < 2) return "";
+    var pangkat = function (k) { var i = susun.indexOf(k); return i < 0 ? 999 : i; };
+    ada.sort(function (a, b) { return pangkat(a) - pangkat(b); });
+    return '<div class="chips tapis"><button class="chip on" data-k="">Semua</button>' + ada.map(function (k) {
+      return '<button class="chip" data-k="' + esc(k) + '">' + esc(k) + "</button>";
+    }).join("") + "</div>";
+  }
+
   function dokumen(tab, rows, kumpulLajur, ikon) {
     if (!rows.length) return kosong(tab);
     var kump = {}, urutan = [];
@@ -270,7 +295,7 @@
       kump[g].push(r);
     });
     return urutan.map(function (g) {
-      return '<div class="group-title">' + esc(g) + '</div><div class="list">' + kump[g].map(function (r) {
+      return '<div class="kumpulan"' + (kumpulLajur === "Kelas" ? atributKelas(kump[g][0]) : "") + '><div class="group-title">' + esc(g) + '</div><div class="list">' + kump[g].map(function (r) {
         var url = pautanURL(v(r, "Pautan"));
         var sub = [v(r, "Jenis"), v(r, "Catatan")].filter(Boolean).join(" · ");
         var isi = '<span class="ic">' + ikon + '</span><span class="tx"><b>' + esc(v(r, "Tajuk")) + "</b>" +
@@ -278,7 +303,7 @@
           (url ? '<span class="go">Buka ↗</span>' : '<span class="go off">Akan datang</span>');
         return url ? '<a class="item" href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
                    : '<div class="item">' + isi + "</div>";
-      }).join("") + "</div>";
+      }).join("") + "</div></div>";
     }).join("");
   }
 
@@ -298,20 +323,17 @@
     },
     dskp: function () { return dokumen("DSKP", D.DSKP || [], "Tahun", "📘"); },
     rpt: function () { return dokumen("RPT", D.RPT || [], "Tahun", "🗓️"); },
-    pentaksiran: function () { return dokumen("Pentaksiran", D.Pentaksiran || [], "Kelas", "📊"); },
+    pentaksiran: function () { return cipKelas(D.Pentaksiran || []) + dokumen("Pentaksiran", D.Pentaksiran || [], "Kelas", "📊"); },
     rph: function () {
       var rows = (D.RPH || []).slice().sort(function (a, b) { return tarikhNilai(v(b, "Tarikh")) - tarikhNilai(v(a, "Tarikh")); });
       if (!rows.length) return kosong("RPH");
-      var kelas = []; rows.forEach(function (r) { var k = v(r, "Kelas"); if (k && kelas.indexOf(k) < 0) kelas.push(k); });
-      return '<div class="chips" id="rphChips"><button class="chip on" data-k="">Semua</button>' +
-        kelas.map(function (k) { return '<button class="chip" data-k="' + esc(k) + '">' + esc(k) + "</button>"; }).join("") +
-        '</div><div class="list" style="margin-top:12px">' + rows.map(function (r) {
+      return cipKelas(rows) + '<div class="list">' + rows.map(function (r) {
           var url = pautanURL(v(r, "Pautan"));
           var isi = '<span class="ic">📝</span><span class="tx"><b>' + esc(v(r, "Tajuk")) + "</b><small>" +
             esc([tarikh(v(r, "Tarikh")), v(r, "Kelas")].filter(Boolean).join(" · ")) + "</small>" +
             (v(r, "Objektif") ? "<small>🎯 " + esc(v(r, "Objektif")) + "</small>" : "") + "</span>" +
             (url ? '<span class="go">Buka ↗</span>' : "");
-          var at = ' data-k="' + esc(v(r, "Kelas")) + '"';
+          var at = atributKelas(r);
           return url ? '<a class="item rph" ' + at + ' href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
                      : '<div class="item rph"' + at + ">" + isi + "</div>";
         }).join("") + "</div>";
@@ -347,9 +369,9 @@
     hasil: function () {
       var rows = (D.HasilKerja || []).slice().sort(function (a, b) { return tarikhNilai(v(b, "Tarikh")) - tarikhNilai(v(a, "Tarikh")); });
       if (!rows.length) return kosong("HasilKerja");
-      return '<div class="gallery">' + rows.map(function (r) {
+      return cipKelas(rows) + '<div class="gallery">' + rows.map(function (r) {
         var g = gambarURL(v(r, "Gambar"));
-        return '<button class="work" data-img="' + esc(g) + '" data-cap="' + esc(v(r, "Tajuk") + (v(r, "Penerangan") ? " — " + v(r, "Penerangan") : "")) + '">' +
+        return '<button class="work"' + atributKelas(r) + ' data-img="' + esc(g) + '" data-cap="' + esc(v(r, "Tajuk") + (v(r, "Penerangan") ? " — " + v(r, "Penerangan") : "")) + '">' +
           '<div class="ph">' + (g ? '<img src="' + esc(g) + '" alt="' + esc(v(r, "Tajuk")) + '" loading="lazy">' : "🎨") + "</div>" +
           '<div class="t"><b>' + esc(v(r, "Tajuk")) + "</b><small>" + esc([v(r, "Kelas"), tarikh(v(r, "Tarikh"))].filter(Boolean).join(" · ")) + "</small></div></button>";
       }).join("") + "</div>";
@@ -438,13 +460,13 @@
       ev.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); setAktif(0, true);
     };
 
-    // panel: penapis RPH & galeri
+    // panel: tapisan kelas & galeri
     $("#panel").addEventListener("click", function (ev) {
-      var chip = ev.target.closest("#rphChips .chip");
+      var chip = ev.target.closest(".tapis .chip");
       if (chip) {
-        document.querySelectorAll("#rphChips .chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
-        document.querySelectorAll(".item.rph").forEach(function (it) {
-          it.style.display = !chip.dataset.k || it.dataset.k === chip.dataset.k ? "" : "none";
+        document.querySelectorAll(".tapis .chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
+        document.querySelectorAll("#panel [data-kelas]").forEach(function (it) {
+          it.style.display = !chip.dataset.k || it.dataset.kelas.split("|").indexOf(chip.dataset.k) >= 0 ? "" : "none";
         });
       }
       var w = ev.target.closest(".work");

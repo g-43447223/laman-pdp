@@ -170,6 +170,7 @@ a { color: inherit; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .chip { padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--deep);
   border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.6); }
+.chips.tapis { margin: 0 0 14px; }
 button.chip.on { background: var(--c2); color: #fff; border-color: transparent; }
 
 .list { display: grid; gap: 8px; }
