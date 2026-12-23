@@ -47,12 +47,28 @@
   function penunjuk(s, gagal) { pil.hidden = !s; pil.classList.toggle("gagal", !!gagal); document.body.classList.toggle("guru-muat", !!s); pil.innerHTML = (gagal ? "" : '<i aria-hidden="true"></i>') + esc(s || ""); }
   function muat() {
     P.status("Memuat data terkini…"); penunjuk("Memuatkan Mod Guru…");
-    return hantar({ aksi: "semua" }).then(function (r) { penunjuk(""); if (!token) return; window.PBD.set(r.pbd); window.RPH.set(r.rph || [], r.indeks || []); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); if (token) penunjuk("⚠️ Mod Guru gagal dimuatkan. Tekan untuk cuba lagi", true); else penunjuk(""); });
+    return hantar({ aksi: "semua" }).then(function (r) { penunjuk(""); if (!token) return; window.PBD.set(r.pbd); window.RPH.set(r.rph || [], r.indeks || []); sandaran = r.sandaran || null; P.guna(r.data, true); if (sandaran && Date.now() - sandaran.masa > sandaran.hari * 864e5) sandar(false); }, function (e) { P.status("⚠️ " + e.message); if (token) penunjuk("⚠️ Mod Guru gagal dimuatkan. Tekan untuk cuba lagi", true); else penunjuk(""); });
+  }
+  // Salinan sandaran fail sulit: seminggu sekali, sendiri, di belakang tabir
+  var sandaran = null, sandarStatus = "";
+  function sandar(paksa) {
+    if (sandarStatus === "sibuk") return;
+    sandarStatus = "sibuk"; paparSandaran();
+    hantar({ aksi: "sandar", paksa: paksa }).then(function (r) { sandarStatus = ""; if (token) sandaran = r.sandaran; if (paksa) beritahu("Salinan sandaran siap"); },
+      function (e) { sandarStatus = "gagal"; if (token) beritahu("Salinan sandaran gagal: " + e.message); }).then(paparSandaran);
+  }
+  function paparSandaran() {
+    var el = document.querySelector(".sandaran"); if (!el || !sandaran) return;
+    el.innerHTML = "<span>🛡️ <b>Salinan sandaran</b><small>" + (sandarStatus === "sibuk" ? "Sedang membuat salinan…" : (sandarStatus === "gagal" ? "⚠️ Cubaan terakhir gagal. " : "") +
+      (sandaran.masa ? "Terakhir: " + esc(new Date(sandaran.masa).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })) + ". Dibuat sendiri setiap minggu." : "Belum ada salinan.")) + "</small></span>";
+    if (sandarStatus === "sibuk") return;
+    el.appendChild(butang("Salin sekarang", "Buat salinan sandaran sekarang", "btn-guru kecil", function () { sandar(true); }));
+    if (sandaran.folder) el.appendChild(butang("Buka folder", "Buka folder sandaran dalam Drive", "btn-guru kecil", function () { window.open(sandaran.folder, "_blank", "noopener"); }));
   }
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    penunjuk(""); window.PBD.set(null); window.RPH.set(null); window.RPH.hariIni(false); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
+    penunjuk(""); sandaran = null; sandarStatus = ""; window.PBD.set(null); window.RPH.set(null); window.RPH.hariIni(false); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -233,6 +249,7 @@
       var k = P.kelasDipilih(); borang(tab, null, k ? { Kelas: k } : null);
     }));
     panel.querySelector(".panel-head").insertAdjacentElement("afterend", bar);
+    if (kod === "profil" && sandaran) { var sd = document.createElement("div"); sd.className = "sandaran"; bar.insertAdjacentElement("afterend", sd); paparSandaran(); }
     // salinan terapung: sentiasa kelihatan walaupun panel berada di bawah skrin
     terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
 

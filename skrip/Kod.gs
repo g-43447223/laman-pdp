@@ -18,7 +18,7 @@ var LAJUR_PBD = {
 var BIDANG = ["Al-Quran: Bacaan", "Al-Quran: Hafazan", "Al-Quran: Kefahaman", "Hadis", "Akidah", "Ibadah", "Sirah", "Adab", "Jawi"];
 // Fail Word RPH 2027 Kumpulan B dalam Drive (perkongsian Cikgu2Cikgu)
 var FAIL_RPH = { "4": "1fjEnPQPNcpDgwzwvYv_4MsjsFTyT4VXY", "5": "17XN0GyhpyJkbjod878yZl4dgVL4oPxZd", "6": "1Igm87UJqZQNkaqV01G6dqOIsLdGjnPPB" };
-var FOLDER_GAMBAR = "Laman PdP - Gambar";
+var FOLDER_GAMBAR = "Laman PdP - Gambar", FOLDER_SANDARAN = "Laman PdP - Sandaran (SULIT)", SANDARAN_HARI = 7, SANDARAN_MAKS = 8;
 var HARI_SESI = 30, CUBA_MAKS = 8, KUNCI_SAAT = 900;
 
 function onOpen() {
@@ -95,7 +95,7 @@ function perluID_(nama) {
 }
 function idBaru_() { return Utilities.getUuid().slice(0, 13); }
 
-function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 5 }); }
+function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 6 }); }
 
 function doPost(e) {
   try {
@@ -104,6 +104,7 @@ function doPost(e) {
     if (!sesiSah_(String(q.token || ""))) return json_({ ok: false, kod: "sesi", ralat: "Sila masuk semula." });
     if (q.aksi === "semua") return json_(muat_());
     if (q.aksi === "bahan") return json_({ ok: true, bahan: bahan_(q) });
+    if (q.aksi === "sandar") return json_({ ok: true, sandaran: sandar_(q.paksa === true) });
     if (q.aksi === "gambar") return json_({ ok: true, pautan: simpanGambar_(q) });
     if (q.aksi === "keluar") { buangSesi_(String(q.token)); return json_({ ok: true }); }
     var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_, rph: rph_, "import": import_, jadual: jadual_ }[q.aksi];
@@ -195,7 +196,7 @@ function muat_() {
     var kunci = LockService.getScriptLock(); kunci.waitLock(20000);
     try { siapkan_(); SpreadsheetApp.flush(); } finally { kunci.releaseLock(); }
   }
-  return { ok: true, data: ambil_(TAB_SEMUA), pbd: pbd_(), rph: rphGuru_(), indeks: indeks_() };
+  return { ok: true, data: ambil_(TAB_SEMUA), pbd: pbd_(), rph: rphGuru_(), indeks: indeks_(), sandaran: infoSandaran_() };
 }
 
 // ---------- Tulis ----------
@@ -382,6 +383,36 @@ function rph_(q) {
   if (lama) s.getRange(lama._r, 1, 1, L.length).setNumberFormat("@").setValues(baris); else tulisBawah_(s, ada, baris);
 }
 // ---------- PBD (sulit) ----------
+// ---------- Salinan sandaran fail sulit ----------
+// Hanya salinan yang dicipta di sini (ID direkod) yang pernah dipindahkan ke Tong Sampah
+function senaraiSandaran_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("sandaran") || "[]"); } catch (x) { return []; } }
+function infoSandaran_() {
+  var a = senaraiSandaran_(), f = PropertiesService.getScriptProperties().getProperty("folderSandaran");
+  return { masa: a.length ? a[0].t : 0, bil: a.length, hari: SANDARAN_HARI, folder: f && a.length ? "https://drive.google.com/drive/folders/" + f : "" };
+}
+function folderSandaran_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty("folderSandaran");
+  if (id) try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {}
+  var baru = DriveApp.createFolder(FOLDER_SANDARAN);
+  p.setProperty("folderSandaran", baru.getId());
+  return baru;
+}
+function sandar_(paksa) {
+  var kunci = LockService.getScriptLock(); kunci.waitLock(20000);
+  try {
+    var a = senaraiSandaran_(), kini = Date.now(), hari = Utilities.formatDate(new Date(kini), "Asia/Kuala_Lumpur", "yyyy-MM-dd");
+    if (!paksa && a.length && kini - a[0].t < SANDARAN_HARI * 864e5) return infoSandaran_();
+    var id = failPBD_().getId(); SpreadsheetApp.flush();
+    var f = DriveApp.getFileById(id).makeCopy(FAIL_PBD + " - sandaran " + hari, folderSandaran_());
+    f.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW);
+    // salinan kedua pada hari yang sama menggantikan yang pertama, supaya salinan minggu-minggu lama tidak tersingkir
+    var lama = a.filter(function (x) { return x.h === hari; }), simpan = [{ id: f.getId(), t: kini, h: hari }].concat(a.filter(function (x) { return x.h !== hari; }));
+    PropertiesService.getScriptProperties().setProperty("sandaran", JSON.stringify(simpan.slice(0, SANDARAN_MAKS)));
+    lama.concat(simpan.slice(SANDARAN_MAKS)).forEach(function (x) { try { DriveApp.getFileById(x.id).setTrashed(true); } catch (e) {} });
+    return infoSandaran_();
+  } finally { kunci.releaseLock(); }
+}
+
 var buku_ = null; // buka fail sekali sahaja setiap permintaan
 function failPBD_() { return buku_ || (buku_ = bukaPBD_()); }
 function bukaPBD_() {

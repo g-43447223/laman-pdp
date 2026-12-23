@@ -389,3 +389,5 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .pil-guru i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: pusing-pil .8s linear infinite; } @keyframes pusing-pil { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pil-guru i { animation-duration: 3s; } }
 @media print { .hari-ini, .pil-guru { display: none !important; } }
+
+.sandaran { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 2px 16px; padding: 13px 15px; border-radius: 18px; background: rgba(255,255,255,.6); } .sandaran span:first-child { flex: 1 1 210px; } .sandaran small { display: block; margin-top: 3px; color: var(--muted); } .sandaran .btn-guru.kecil { margin: 0; }
