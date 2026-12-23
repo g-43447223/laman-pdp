@@ -95,7 +95,7 @@ function perluID_(nama) {
 }
 function idBaru_() { return Utilities.getUuid().slice(0, 13); }
 
-function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 4 }); }
+function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 5 }); }
 
 function doPost(e) {
   try {
@@ -106,7 +106,7 @@ function doPost(e) {
     if (q.aksi === "bahan") return json_({ ok: true, bahan: bahan_(q) });
     if (q.aksi === "gambar") return json_({ ok: true, pautan: simpanGambar_(q) });
     if (q.aksi === "keluar") { buangSesi_(String(q.token)); return json_({ ok: true }); }
-    var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_, rph: rph_, "import": import_ }[q.aksi];
+    var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_, rph: rph_, "import": import_, jadual: jadual_ }[q.aksi];
     if (!kerja) throw new Error("Arahan tidak dikenali.");
 
     var kunci = LockService.getScriptLock();
@@ -117,7 +117,7 @@ function doPost(e) {
       if (!q.op || !c.get(op)) { kerja(q); SpreadsheetApp.flush(); if (q.op) c.put(op, "1", 3600); }
       // pulangkan bahagian yang berubah sahaja supaya cepat
       var h = { ok: true };
-      if (["nilai", "keseluruhan", "rph", "import"].indexOf(q.aksi) < 0) h.data = q.aksi === "tetapan" ? ambil_(["Tetapan"]) : q.aksi === "unit" ? ambil_(["HasilKerja"]) : ambil_(q.tab === "Kelas" ? TAB_DATA : [q.tab]);
+      if (["nilai", "keseluruhan", "rph", "import"].indexOf(q.aksi) < 0) h.data = q.aksi === "tetapan" ? ambil_(["Tetapan"]) : q.aksi === "unit" ? ambil_(["HasilKerja"]) : q.aksi === "jadual" ? ambil_(["Jadual", "Kelas"]) : ambil_(q.tab === "Kelas" ? TAB_DATA : [q.tab]);
       if (q.aksi === "rph" || q.tab === "Kelas") h.rph = rphGuru_();
       if (q.aksi === "import") h.indeks = indeks_();
       if (["nilai", "keseluruhan"].indexOf(q.aksi) >= 0 || q.nilai || q.tab === "HasilKerja") h.pbd = pbd_();
@@ -258,6 +258,17 @@ function ubah_(q) {
     var g = nilaiIkut_(q.data, "Gambar");
     if (g !== undefined && g !== nilaiIkut_(lama, "Gambar")) buangGambar_(nilaiIkut_(lama, "Gambar"));
   }
+}
+// Jadual waktu yang dibaca daripada gambar: tulis semua sekali gus, tambah kelas baharu, buang jadual lama jika diminta
+function jadual_(q) {
+  var hari = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"], s = helaian_("Jadual"), t = tajuk_(s), ada = baca_("Jadual"), n = q.senarai || [];
+  if (!n.length || n.length > 100) throw new Error("Jadual kosong atau terlalu panjang.");
+  if (n.some(function (d) { return hari.indexOf(d.Hari) < 0 || !/^\d{1,2}:\d{2} - \d{1,2}:\d{2}$/.test(d.Masa) || !bersih_(d.Kelas); })) throw new Error("Jadual tidak lengkap.");
+  var k = helaian_("Kelas"), tk = tajuk_(k), kelas = baca_("Kelas"), nama = kelas.map(function (r) { return String(nilaiIkut_(r, "Kelas")).trim().toLowerCase(); });
+  var baru = (q.kelas || []).filter(function (d) { var x = bersih_(d.Kelas).toLowerCase(); if (!x || nama.indexOf(x) >= 0) return false; nama.push(x); return true; });
+  tulisBawah_(k, kelas, baru.map(function (d) { return tk.map(function (h) { return bersih_(nilaiIkut_(d, h)); }); }));
+  tulisBawah_(s, ada, n.map(function (d) { return t.map(function (h) { return bersih_(nilaiIkut_(d, h)); }); }));
+  if (q.ganti) ada.reverse().forEach(function (r) { buangBaris_(s, r._r); });
 }
 // Nama kelas ditukar: kemas kini juga di tab lain
 function namaKelas_(a, b) {

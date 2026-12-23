@@ -233,6 +233,7 @@
     terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
 
     if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
+    if (kod === "jadual") bar.appendChild(butang("📷 Baca dari gambar", "Baca jadual dari gambar", "btn-guru gambar", window.JADUAL.mula));
     if (kod === "rph") window.RPH.papar(bar);
     if (kod === "kelas") panel.querySelectorAll('li[data-tab="Murid"]').forEach(function (li) {
       var m = cari("Murid", li.dataset.r); if (!m || !v(m, "ID")) return;
@@ -259,7 +260,7 @@
   }
 
   var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu };
-  window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru);
+  window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru); window.JADUAL.sambung(alatGuru);
 
   // ---------- Masuk ----------
   var bm = document.createElement("button"); bm.className = "btn wide ghost";
