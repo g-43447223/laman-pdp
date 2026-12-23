@@ -349,3 +349,20 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
   #cetak table { width: 100%; border-collapse: collapse; } #cetak th, #cetak td { border: 1px solid #555; padding: 5px; text-align: left; font-size: 10pt; } #cetak .tt { margin-top: 40px; }
 }
 .cls.rata { display: flex; align-items: center; gap: 12px; padding: 14px 15px; margin-bottom: 8px; border-radius: 18px; font-weight: 650; background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.85); }
+.rph-nav { display: flex; gap: 8px; margin: 12px 0; } .rph-nav button { width: 46px; min-height: 46px; border: 0; border-radius: 15px; font-size: 24px; line-height: 1; color: var(--deep); background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.rph-nav button:disabled { opacity: .35; } .rph-nav select { flex: 1; min-width: 0; font: inherit; font-size: 16px; font-weight: 600; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.9); color: var(--ink); }
+.rph-hari { grid-column: 1 / -1; margin: 12px 4px 2px; font-size: 13.5px; font-weight: 650; color: var(--muted); }
+.rph-auto button.item { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; } .rph-auto .item.cuti { opacity: .7; }
+.rph-auto button:focus-visible, .rph-nav select:focus-visible { outline: 3px solid var(--c2); outline-offset: 2px; }
+.tanda { display: inline-block; margin: 6px 6px 0 0; padding: 2px 9px; border-radius: 99px; font-style: normal; font-size: 12px; font-weight: 600; background: rgba(118,118,128,.14); } .tanda.ok { background: #c9efd9; color: #0c5132; }
+.rph-t { width: 100%; border-collapse: collapse; } .rph-t p { margin: 0 0 3px; }
+.rph-info { color: var(--muted); font-weight: 600; } .rph-tajuk { margin: 0 0 12px; } .rph-tajuk p { margin: 6px 0 0; font-size: 21px; font-weight: 700; line-height: 1.6; }
+.rph-kad { margin: 0 0 12px; padding: 14px 16px 6px; border-radius: 20px; background: rgba(118,118,128,.08); } .borang .rph-kad h4 { margin: 0 0 8px; font-size: 16px; }
+.rph-kad p, .rph-lagi dd p { margin: 0 0 8px; line-height: 1.6; } .rph-kad p[dir="rtl"], .rph-lagi p[dir="rtl"] { font-size: 17px; line-height: 1.85; } .rph-lagi dd { margin: 0 0 10px; }
+.rph-lagi { margin: 0 0 18px; } .rph-lagi summary { list-style: none; cursor: pointer; text-align: center; padding: 12px; border-radius: 99px; font-weight: 650; color: var(--deep); background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px var(--line); } .rph-lagi summary::-webkit-details-marker { display: none; }
+.rph-lagi summary::after { content: " ⌄"; } .rph-lagi[open] summary::after { content: " ⌃"; } .rph-lagi h5 { margin: 18px 0 8px; font-size: 15px; } .rph-lagi dl { margin: 0; } .rph-lagi dt { font-size: 13px; font-weight: 650; color: var(--muted); border-top: 1px solid var(--line); padding-top: 9px; }
+.rph-format { display: inline-flex; align-items: center; gap: 8px; margin: 0 10px 12px 0; font-size: 14px; font-weight: 600; } .rph-format select { font: inherit; font-size: 16px; font-weight: 500; min-height: 42px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line); background: #fff; color: var(--ink); max-width: 62vw; }
+.rph-auto .item b[dir] { display: block; font-size: 17px; line-height: 1.6; } .rph-mula { margin-top: 14px; }
+.rph-ubah { margin: 0 0 14px; } .rph-ubah summary { cursor: pointer; padding: 12px 0; font-weight: 650; color: var(--deep); }
+.borang .rph-alat .btn-guru.kecil { margin: 0 8px 12px 0; }
+@media print { #cetak .muka { break-before: page; } #cetak .rph-t th { width: 25%; } #cetak .rph-t td, #cetak .rph-t th { vertical-align: top; font-size: 9pt; padding: 3px 5px; line-height: 1.35; } #cetak tr { break-inside: avoid; } }

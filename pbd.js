@@ -229,6 +229,7 @@
   }
 
   // ---------- Sambungan dengan borang Hasil Kerja ----------
+  P.cetak = cetak;
   window.PBD = {
     bidang: BIDANG.map(function (b) { return b[0]; }),
     set: function (d) { D = d || null; }, sambung: function (u) { U = u; }, papar: papar, murid: profil,

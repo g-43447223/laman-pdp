@@ -29,9 +29,9 @@
   var TAB_KOD = { dskp: "DSKP", rpt: "RPT", rph: "RPH", jadual: "Jadual", kelas: "Kelas", hasil: "HasilKerja", pentaksiran: "Pentaksiran" };
 
   // ---------- Hubungan dengan skrip ----------
-  function hantar(q) {
+  function hantar(q, had) {
     q.token = token;
-    var henti = new AbortController(), masa = setTimeout(function () { henti.abort(); }, 90000);
+    var henti = new AbortController(), masa = setTimeout(function () { henti.abort(); }, had || 90000);
     return fetch(URL_SKRIP, { method: "POST", body: JSON.stringify(q), signal: henti.signal }).then(function (r) { return r.json(); })
       .catch(function () { throw new Error("Tiada sambungan. Semak internet dan cuba lagi."); })
       .then(function (r) {
@@ -43,12 +43,12 @@
   }
   function muat() {
     P.status("Memuat data terkini…");
-    return hantar({ aksi: "semua" }).then(function (r) { if (!token) return; window.PBD.set(r.pbd); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
+    return hantar({ aksi: "semua" }).then(function (r) { if (!token) return; window.PBD.set(r.pbd); window.RPH.set(r.rph || [], r.indeks || []); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
   }
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    window.PBD.set(null); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
+    window.PBD.set(null); window.RPH.set(null); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -159,6 +159,7 @@
   function op() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
   function selesai(r, semua, teks) {
     if (r.pbd) window.PBD.set(r.pbd);
+    if (r.rph || r.indeks) window.RPH.set(r.rph, r.indeks);
     P.guna(Object.assign({}, P.data(), r.data || {}), semua); beritahu(teks);
   }
 
@@ -232,6 +233,7 @@
     terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
 
     if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
+    if (kod === "rph") window.RPH.papar(bar);
     if (kod === "kelas") panel.querySelectorAll('li[data-tab="Murid"]').forEach(function (li) {
       var m = cari("Murid", li.dataset.r); if (!m || !v(m, "ID")) return;
       li.insertBefore(butang("📊", "Profil PBD murid", "pbd-ikon", function () { window.PBD.murid(v(m, "ID")); }), li.firstChild);
@@ -256,7 +258,8 @@
     });
   }
 
-  window.PBD.sambung({ hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu });
+  var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu };
+  window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru);
 
   // ---------- Masuk ----------
   var bm = document.createElement("button"); bm.className = "btn wide ghost";

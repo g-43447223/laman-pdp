@@ -11,9 +11,13 @@ var FAIL_PBD = "Laman PdP - PBD Murid (SULIT)";
 var LAJUR_PBD = {
   Murid: ["Kelas", "Nama Murid", "ID"],
   Rekod: ["ID", "Sesi", "Tarikh", "MuridID", "Murid", "Kelas", "Bidang", "Standard", "TP", "Markah", "Kaedah", "Tugasan", "TugasanID", "Gambar", "Catatan"],
-  Keseluruhan: ["ID", "Sesi", "Tempoh", "MuridID", "Murid", "Kelas", "TP", "Ulasan"]
+  Keseluruhan: ["ID", "Sesi", "Tempoh", "MuridID", "Murid", "Kelas", "TP", "Ulasan"],
+  RPHGuru: ["Tarikh", "Kelas", "Masa", "Hadir", "Capai", "Refleksi", "Ubahan"],
+  RPHBahan: ["Tahun", "Minggu", "Bil", "Jenis", "Bidang", "Tajuk", "Isi"]
 };
 var BIDANG = ["Al-Quran: Bacaan", "Al-Quran: Hafazan", "Al-Quran: Kefahaman", "Hadis", "Akidah", "Ibadah", "Sirah", "Adab", "Jawi"];
+// Fail Word RPH 2027 Kumpulan B dalam Drive (perkongsian Cikgu2Cikgu)
+var FAIL_RPH = { "4": "1fjEnPQPNcpDgwzwvYv_4MsjsFTyT4VXY", "5": "17XN0GyhpyJkbjod878yZl4dgVL4oPxZd", "6": "1Igm87UJqZQNkaqV01G6dqOIsLdGjnPPB" };
 var FOLDER_GAMBAR = "Laman PdP - Gambar";
 var HARI_SESI = 30, CUBA_MAKS = 8, KUNCI_SAAT = 900;
 
@@ -91,7 +95,7 @@ function perluID_(nama) {
 }
 function idBaru_() { return Utilities.getUuid().slice(0, 13); }
 
-function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 3 }); }
+function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 4 }); }
 
 function doPost(e) {
   try {
@@ -99,9 +103,10 @@ function doPost(e) {
     if (q.aksi === "masuk") return json_(masuk_(String(q.kata || "")));
     if (!sesiSah_(String(q.token || ""))) return json_({ ok: false, kod: "sesi", ralat: "Sila masuk semula." });
     if (q.aksi === "semua") return json_(muat_());
+    if (q.aksi === "bahan") return json_({ ok: true, bahan: bahan_(q) });
     if (q.aksi === "gambar") return json_({ ok: true, pautan: simpanGambar_(q) });
     if (q.aksi === "keluar") { buangSesi_(String(q.token)); return json_({ ok: true }); }
-    var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_ }[q.aksi];
+    var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_, rph: rph_, "import": import_ }[q.aksi];
     if (!kerja) throw new Error("Arahan tidak dikenali.");
 
     var kunci = LockService.getScriptLock();
@@ -112,8 +117,10 @@ function doPost(e) {
       if (!q.op || !c.get(op)) { kerja(q); SpreadsheetApp.flush(); if (q.op) c.put(op, "1", 3600); }
       // pulangkan bahagian yang berubah sahaja supaya cepat
       var h = { ok: true };
-      if (["nilai", "keseluruhan"].indexOf(q.aksi) < 0) h.data = q.aksi === "tetapan" ? ambil_(["Tetapan"]) : q.aksi === "unit" ? ambil_(["HasilKerja"]) : ambil_(q.tab === "Kelas" ? TAB_DATA : [q.tab]);
-      if (!h.data || q.nilai || q.tab === "HasilKerja") h.pbd = pbd_();
+      if (["nilai", "keseluruhan", "rph", "import"].indexOf(q.aksi) < 0) h.data = q.aksi === "tetapan" ? ambil_(["Tetapan"]) : q.aksi === "unit" ? ambil_(["HasilKerja"]) : ambil_(q.tab === "Kelas" ? TAB_DATA : [q.tab]);
+      if (q.aksi === "rph" || q.tab === "Kelas") h.rph = rphGuru_();
+      if (q.aksi === "import") h.indeks = indeks_();
+      if (["nilai", "keseluruhan"].indexOf(q.aksi) >= 0 || q.nilai || q.tab === "HasilKerja") h.pbd = pbd_();
       return json_(h);
     } finally { kunci.releaseLock(); }
   } catch (x) {
@@ -188,7 +195,7 @@ function muat_() {
     var kunci = LockService.getScriptLock(); kunci.waitLock(20000);
     try { siapkan_(); SpreadsheetApp.flush(); } finally { kunci.releaseLock(); }
   }
-  return { ok: true, data: ambil_(TAB_SEMUA), pbd: pbd_() };
+  return { ok: true, data: ambil_(TAB_SEMUA), pbd: pbd_(), rph: rphGuru_(), indeks: indeks_() };
 }
 
 // ---------- Tulis ----------
@@ -261,6 +268,8 @@ function namaKelas_(a, b) {
       if (l.split(",").some(function (x) { return x.trim() === a; })) tulis_(s, r._r, j + 1, n);
     });
   });
+  var g = failPBD_().getSheetByName("RPHGuru"), k = LAJUR_PBD.RPHGuru.indexOf("Kelas") + 1;
+  rphGuru_().forEach(function (r) { if (r.Kelas === a) tulis_(g, r._r, k, b); });
 }
 function padam_(q) {
   var nama = tabSah_(q.tab), b = pastikan_(nama, q.r, q.asal);
@@ -292,6 +301,75 @@ function tetapan_(q) {
   });
 }
 
+// ---------- Bahan RPH: disalin sekali daripada fail Word dalam Drive ----------
+var LABEL_RPH = {
+  "تيما / بيدڠ": "bidang", "تاجوق": "tajuk", "ستندرد كاندوڠن": "sk", "ستندرد ڤمبلاجرن": "sp",
+  "أوبجيكتيف ڤمبلاجرن": "objektif", "كريتيريا كجايأن": "kriteria", "اكتيۏيتي ڤدڤچ": "aktiviti",
+  "ڤمبلاجرن تربيذا": "terbeza", "ستراتيݢي": "strategi", "قاعده ڤمبلاجرن": "kaedah",
+  "باهن بنتو مڠاجر": "bbm", "الت ڤميكيرن": "alat", "تاهڤ ڤڠواسأن": "tp",
+  "ايليمن مرنتس كوريكولوم": "emk", "نيلاي-نيلاي مورني": "nilai", "كماهيرن برفيكير": "kb",
+  "كچرداسن ڤلباݢاي": "cerdas", "ڤنيلاين / ڤنتكسيرن": "penilaian", "ڤنتكسيرن بيليق درجه (PBD)": "pbd",
+  "سوالن KBAT": "kbat", "چاتتن": "catatan", "روجوقن": "rujukan",
+  "ميڠݢو ڤنديديقن سيۏيق": "sivik", "نيلاي ترس": "siviknilai", "تاجوق سيۏيق": "siviktajuk"
+};
+function teksWord_(x) {
+  return (x.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map(function (p) {
+    return (p.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>|<w:br\/>/g) || []).map(function (t) { return t === "<w:br/>" ? "\n" : t.replace(/<[^>]+>/g, ""); }).join("");
+  }).join("\n").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
+}
+function uraiRPH_(xml) { // setiap baris jadual: label | isi
+  var hasil = [], kini = null;
+  (xml.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || []).forEach(function (b) {
+    var s = (b.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).map(teksWord_);
+    if (s[0] === "نام ݢورو") { kini = {}; hasil.push(kini); }
+    if (!kini) return;
+    for (var i = 0; i + 1 < s.length; i += 2) { if (s[i] === "ميڠݢو") kini.minggu = Number(s[i + 1].replace(/\D/g, "")); else if (LABEL_RPH[s[i]] && s[i + 1]) kini[LABEL_RPH[s[i]]] = s[i + 1]; }
+  });
+  return hasil;
+}
+function jenisRPH_(b) { return /ختم|تسميع/.test(b) ? "K" : /جاوي/.test(b) ? "J" : /القر|حفظن|كفهمن|تجويد|تلاو/.test(b) ? "Q" : "U"; }
+function import_(q) {
+  var t = String(q.tahun), id = FAIL_RPH[t]; if (!id) throw new Error("Tahun tidak sah.");
+  var fail = Utilities.unzip(DriveApp.getFileById(id).getBlob().setContentType("application/zip")).filter(function (b) { return b.getName() === "word/document.xml"; })[0];
+  var r = fail ? uraiRPH_(fail.getDataAsString("UTF-8")) : [], bil = {};
+  if (r.length < 100 || r.some(function (x) { return !x.minggu || !x.bidang || !x.tajuk || !x.objektif || !x.aktiviti; })) throw new Error("Susunan fail RPH Tahun " + t + " sudah berubah. Tiada data ditukar.");
+  var baru = r.map(function (x) {
+    var m = x.minggu, isi = {}; bil[m] = (bil[m] || 0) + 1;
+    Object.keys(x).forEach(function (k) { if (["minggu", "bidang", "tajuk"].indexOf(k) < 0) isi[k] = x[k]; });
+    return [t, String(m), String(bil[m]), jenisRPH_(x.bidang), x.bidang, x.tajuk, JSON.stringify(isi)];
+  });
+  var f = failPBD_(), s = f.getSheetByName("RPHBahan") || tabBaru_(f, "RPHBahan"), n = LAJUR_PBD.RPHBahan.length;
+  var semua = barisBahan_(s, n).filter(function (b) { return b[0] !== t; }).concat(baru).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+  var kurang = semua.length + 1 - s.getMaxRows(); if (kurang > 0) s.insertRowsAfter(s.getMaxRows(), kurang);
+  s.getRange(2, 1, semua.length, n).setNumberFormat("@").setValues(semua);
+  if (s.getLastRow() > semua.length + 1) s.getRange(semua.length + 2, 1, s.getLastRow() - semua.length - 1, n).clearContent();
+}
+function barisBahan_(s, n) { return s && s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, n).getDisplayValues().filter(function (b) { return b[0]; }) : []; }
+function indeks_() { return barisBahan_(failPBD_().getSheetByName("RPHBahan"), 6); }
+function bahan_(q) { // isi penuh satu minggu, atau setahun
+  var s = failPBD_().getSheetByName("RPHBahan"), k = barisBahan_(s, 2), a = -1, z = -1;
+  k.forEach(function (b, i) { if (b[0] === String(q.tahun) && (!q.minggu || b[1] === String(q.minggu))) { if (a < 0) a = i; z = i; } });
+  return a < 0 ? [] : s.getRange(a + 2, 2, z - a + 1, 6).getDisplayValues().map(function (b) { return [b[0], b[1], b[5]]; });
+}
+// ---------- RPH guru (sulit): ubahan dan refleksi sahaja ----------
+function rphGuru_() { var s = failPBD_().getSheetByName("RPHGuru"); return s ? bacaH_(s) : []; }
+function rph_(q) {
+  var d = q.rekod || {}, L = LAJUR_PBD.RPHGuru, o = {};
+  L.forEach(function (k) { o[k] = bersih_(d[k]); });
+  if (!/^\d{4}-\d\d-\d\d$/.test(o.Tarikh) || !o.Kelas || !o.Masa) throw new Error("RPH tidak lengkap.");
+  if ([o.Hadir, o.Capai].some(function (n) { return n && !/^\d{1,3}$/.test(n); })) throw new Error("Bilangan murid mesti nombor.");
+  o.Ubahan = String(d.Ubahan || "");
+  if (o.Ubahan) {
+    var u = JSON.parse(o.Ubahan);
+    if (!u || typeof u !== "object" || Array.isArray(u) || o.Ubahan.charAt(0) !== "{") throw new Error("Ubahan tidak sah.");
+    if (o.Ubahan.length > 45000) throw new Error("RPH terlalu panjang. Pendekkan sedikit.");
+  }
+  var s = failPBD_().getSheetByName("RPHGuru") || tabBaru_(failPBD_(), "RPHGuru"), ada = bacaH_(s);
+  var kunci = function (r) { return [r.Tarikh, r.Kelas.trim().toLowerCase(), r.Masa.replace(/\D/g, "")].join("|"); };
+  var lama = ada.filter(function (r) { return kunci(r) === kunci(o); })[0], baris = [L.map(function (k) { return o[k]; })];
+  if (!o.Hadir && !o.Capai && !o.Refleksi && !o.Ubahan) { if (lama) buangBaris_(s, lama._r); return; }
+  if (lama) s.getRange(lama._r, 1, 1, L.length).setNumberFormat("@").setValues(baris); else tulisBawah_(s, ada, baris);
+}
 // ---------- PBD (sulit) ----------
 var buku_ = null; // buka fail sekali sahaja setiap permintaan
 function failPBD_() { return buku_ || (buku_ = bukaPBD_()); }
