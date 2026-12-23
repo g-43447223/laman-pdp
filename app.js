@@ -12,7 +12,7 @@
     { kod: "rpt",         tab: "RPT",         tajuk: "Rancangan Pengajaran Tahunan",ikon: "🗓️", warna: "#7c3aed", stk: ["🗓️", "🧭", "📈", "🧩"] },
     { kod: "rph",         tab: "RPH",         tajuk: "Rancangan Pengajaran Harian", ikon: "📝", warna: "#dc2626", stk: ["📝", "💡", "📎", "⏰"] },
     { kod: "jadual",      tab: "Jadual",      tajuk: "Jadual Kelas",                ikon: "⏰", warna: "#0891b2", stk: ["⏰", "🔔", "📅", "🎒"] },
-    { kod: "kelas",       tab: "Kelas",       tajuk: "Senarai Kelas & Murid",       ikon: "🏫", warna: "#db2777", stk: ["🏫", "👫", "🎒", "📿"] },
+    { kod: "kelas",       tab: "Kelas",       tajuk: "Senarai Kelas",               ikon: "🏫", warna: "#db2777", stk: ["🏫", "👫", "🎒", "📿"] },
     { kod: "hasil",       tab: "Hasil Kerja", tajuk: "Hasil Kerja Murid",           ikon: "🎨", warna: "#ca8a04", stk: ["🎨", "🏆", "🖍️", "🌟"] },
     { kod: "pentaksiran", tab: "Pentaksiran", tajuk: "Pentaksiran",                 ikon: "📊", warna: "#ea580c", stk: ["📊", "🏅", "🔍", "💯"] }
   ];
@@ -26,10 +26,10 @@
     hasil: '<rect x="8" y="12" width="48" height="40" rx="8"/><path d="M8 44l14-14 11 11 7-7 16 16"/><circle class="f" cx="43" cy="24" r="4.5"/>',
     pentaksiran: '<path d="M10 54h44"/><rect x="13" y="34" width="8" height="16" rx="2.5"/><rect x="28" y="22" width="8" height="28" rx="2.5"/><rect x="43" y="28" width="8" height="22" rx="2.5"/><path d="M14 22l10-9 8 6 14-11"/>'
   };
-  var NAMA_SHEET =["Tetapan", "Elemen", "DSKP", "RPT", "RPH", "Jadual", "Kelas", "Murid", "HasilKerja", "Pentaksiran"];
+  var NAMA_SHEET =["Tetapan", "Elemen", "DSKP", "RPT", "RPH", "Jadual", "Kelas", "HasilKerja", "Pentaksiran"];
   // lajur wajib untuk mengesahkan tab betul (Google memulangkan tab pertama jika nama tab salah)
   var LAJUR_KUNCI = { Tetapan: "perkara", Elemen: "kod", DSKP: "pautan", RPT: "pautan", RPH: "objektif", Jadual: "hari",
-    Kelas: "guru kelas", Murid: "nama murid", HasilKerja: "gambar", Pentaksiran: "jenis" };
+    Kelas: "guru kelas", HasilKerja: "gambar", Pentaksiran: "jenis" };
   var HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
   var CACHE_KEY = "lamanPdP.data.v1";
 
@@ -194,7 +194,8 @@
     status: setStatus,
     guna: function (data, semua) {
       D = data; sumber = "sheet"; masaKemas = new Date().toISOString();
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: D, masa: masaKemas, id: idSheet() })); } catch (e) {}
+      // nama murid tidak disimpan dalam pelayar
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: Object.assign({}, D, { Murid: undefined }), masa: masaKemas, id: idSheet() })); } catch (e) {}
       if (semua) paparSemua(); else { sediakan(); paparPanel(); setStatus(); }
     }
   };
@@ -412,14 +413,16 @@
       }).join("");
     },
     kelas: function () {
-      var kelas = D.Kelas || [], murid = D.Murid || [];
+      var kelas = D.Kelas || [], murid = D.Murid; // Murid hanya ada dalam Mod Guru
       if (!kelas.length) return kosong("Kelas");
       return kelas.map(function (r) {
         var k = v(r, "Kelas");
-        var senarai = murid.filter(function (m) { return v(m, "Kelas") === k; });
+        var senarai = (murid || []).filter(function (m) { return v(m, "Kelas") === k; });
         var sub = [v(r, "Tahun"), v(r, "Guru Kelas") ? "Guru Kelas: " + v(r, "Guru Kelas") : "", v(r, "Catatan")].filter(Boolean).join(" · ");
-        return '<details class="cls"' + atributUrus("Kelas", r) + ' data-kunci="kelas|' + esc(k) + '"' + (bukaan["kelas|" + k] ? " open" : "") + '><summary>🏫 <span>' + esc(k) + (sub ? '<br><small style="font-weight:400;color:var(--muted)">' + esc(sub) + "</small>" : "") +
-          '</span><span class="n">' + senarai.length + " murid</span></summary>" +
+        var tajuk = "🏫 <span>" + esc(k) + (sub ? '<br><small style="font-weight:400;color:var(--muted)">' + esc(sub) + "</small>" : "") + "</span>";
+        if (!murid) return '<div class="cls rata">' + tajuk + "</div>";
+        return '<details class="cls"' + atributUrus("Kelas", r) + ' data-kunci="kelas|' + esc(k) + '"' + (bukaan["kelas|" + k] ? " open" : "") + '><summary>' + tajuk +
+          '<span class="n">' + senarai.length + " murid</span></summary>" +
           (senarai.length ? "<ol>" + senarai.map(function (m) { return "<li" + atributUrus("Murid", m) + ">" + esc(v(m, "Nama Murid")) + "</li>"; }).join("") + "</ol>"
                           : '<div class="empty" style="padding:6px 10px 16px">Belum ada senarai murid.</div>') +
           "</details>";
@@ -575,6 +578,7 @@
     try { simpan = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
     if (simpan && simpan.id === idSheet() && simpan.data) { D = simpan.data; sumber = "sheet"; masaKemas = simpan.masa; }
     else D = window.DATA_CONTOH || {};
+    delete D.Murid; // nama murid hanya dimuat melalui Mod Guru
     var hash = location.hash.slice(1);
     ELEMEN.forEach(function (e, i) { if (e.kod === hash) aktif = i; });
     pasangInteraksi();

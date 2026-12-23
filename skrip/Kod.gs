@@ -6,9 +6,10 @@
    ===================================================================== */
 var TAB_DATA = ["DSKP", "RPT", "RPH", "Jadual", "Kelas", "Murid", "HasilKerja", "Pentaksiran"];
 var TAB_SEMUA = ["Tetapan", "Elemen"].concat(TAB_DATA);
-// Rekod TP murid disimpan dalam fail Google Sheet BERASINGAN yang tidak dikongsi kepada sesiapa.
+// Nama murid dan rekod TP disimpan dalam fail Google Sheet BERASINGAN yang tidak dikongsi kepada sesiapa.
 var FAIL_PBD = "Laman PdP - PBD Murid (SULIT)";
 var LAJUR_PBD = {
+  Murid: ["Kelas", "Nama Murid", "ID"],
   Rekod: ["ID", "Sesi", "Tarikh", "MuridID", "Murid", "Kelas", "Bidang", "Standard", "TP", "Markah", "Kaedah", "Tugasan", "TugasanID", "Gambar", "Catatan"],
   Keseluruhan: ["ID", "Sesi", "Tempoh", "MuridID", "Murid", "Kelas", "TP", "Ulasan"]
 };
@@ -42,23 +43,47 @@ function keluarSemua() {
 
 // Tambah lajur Unit (jika belum ada) dan folder gambar
 function siapkan_() {
-  lajur_("HasilKerja", "Unit", "Kelas");
-  lajur_("HasilKerja", "Bidang", "Unit");
-  isiID_("HasilKerja"); isiID_("Murid");
-  folder_(); failPBD_();
+  var h = helaian_("HasilKerja");
+  lajur_(h, "Unit", "Kelas");
+  lajur_(h, "Bidang", "Unit");
+  isiID_(h);
+  folder_(); pindahMurid_(); isiID_(helaian_("Murid"));
 }
-function lajur_(nama, lajur, selepas) { // tambah lajur jika belum ada
-  var s = helaian_(nama), t = tajuk_(s);
+function muridUmum_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Murid"); }
+// Nama murid tidak boleh berada dalam Sheet yang boleh dibaca umum: pindahkan ke fail sulit, semak, kemudian buang tab umum
+function pindahMurid_() {
+  var f = failPBD_(), s = f.getSheetByName("Murid") || tabBaru_(f, "Murid"), u = muridUmum_();
+  if (!u) return;
+  isiID_(u); // ID ditulis dahulu supaya cubaan semula tidak menggandakan murid
+  SpreadsheetApp.flush();
+  tajuk_(u).forEach(function (h) { if (h) lajur_(s, h); }); // kekalkan lajur tambahan guru
+  var ada = {}, t = tajuk_(s), lama = bacaH_(s), semua = bacaH_(u);
+  lama.forEach(function (r) { ada[nilaiIkut_(r, "ID")] = 1; });
+  var baru = semua.filter(function (r) { return !ada[nilaiIkut_(r, "ID")]; });
+  tulisBawah_(s, lama, baru.map(function (r) { return t.map(function (h) { return bersih_(nilaiIkut_(r, h)); }); }));
+  SpreadsheetApp.flush();
+  var siap = {}; bacaH_(s).forEach(function (r) { siap[nilaiIkut_(r, "ID")] = String(nilaiIkut_(r, "Nama Murid")); });
+  if (semua.some(function (r) { return siap[nilaiIkut_(r, "ID")] !== bersih_(nilaiIkut_(r, "Nama Murid")); })) throw new Error("Senarai murid gagal dipindahkan. Tiada data dibuang.");
+  SpreadsheetApp.getActiveSpreadsheet().deleteSheet(u);
+  // Teks asal templat tidak lagi tepat; teks yang sudah diubah guru dibiarkan
+  var e = helaian_("Elemen"), te = tajuk_(e);
+  baca_("Elemen").forEach(function (r) {
+    if (nilaiIkut_(r, "Tajuk") === "Senarai Kelas & Murid") tulis_(e, r._r, cari_(te, "Tajuk") + 1, "Senarai Kelas");
+    if (nilaiIkut_(r, "Penerangan") === "Kelas yang diajar beserta senarai murid.") tulis_(e, r._r, cari_(te, "Penerangan") + 1, "Kelas yang diajar.");
+  });
+}
+function lajur_(s, lajur, selepas) { // tambah lajur jika belum ada
+  var t = tajuk_(s);
   if (cari_(t, lajur) >= 0) return;
   var i = (selepas && cari_(t, selepas) + 1) || t.length;
   s.insertColumnAfter(i);
   s.getRange(1, i + 1).setValue(lajur);
 }
 // Setiap murid & tugasan ada ID tetap, supaya rekod TP kekal betul walaupun nama atau susunan baris berubah
-function isiID_(nama) {
-  lajur_(nama, "ID");
-  var s = helaian_(nama), j = cari_(tajuk_(s), "ID") + 1;
-  baca_(nama).forEach(function (r) { if (!String(nilaiIkut_(r, "ID")).trim()) tulis_(s, r._r, j, idBaru_()); });
+function isiID_(s) {
+  lajur_(s, "ID");
+  var j = cari_(tajuk_(s), "ID") + 1;
+  bacaH_(s).forEach(function (r) { if (!String(nilaiIkut_(r, "ID")).trim()) tulis_(s, r._r, j, idBaru_()); });
 }
 function perluID_(nama) {
   var s = helaian_(nama), t = tajuk_(s);
@@ -66,7 +91,7 @@ function perluID_(nama) {
 }
 function idBaru_() { return Utilities.getUuid().slice(0, 13); }
 
-function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 2 }); }
+function doGet() { return json_({ ok: true, nama: "Laman PdP", versi: 3 }); }
 
 function doPost(e) {
   try {
@@ -133,6 +158,7 @@ function hash_(t) {
 
 // ---------- Baca ----------
 function helaian_(nama) {
+  if (nama === "Murid") return helaianPBD_("Murid");
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nama);
   if (!s) throw new Error("Tab " + nama + " tiada dalam Sheet.");
   return s;
@@ -158,7 +184,7 @@ function ambil_(tab) {
   var d = {}; tab.forEach(function (n) { d[n] = baca_(n); }); return d;
 }
 function muat_() {
-  if (cari_(tajuk_(helaian_("HasilKerja")), "Bidang") < 0 || perluID_("Murid") || perluID_("HasilKerja")) {
+  if (cari_(tajuk_(helaian_("HasilKerja")), "Bidang") < 0 || muridUmum_() || !failPBD_().getSheetByName("Murid") || perluID_("Murid") || perluID_("HasilKerja")) {
     var kunci = LockService.getScriptLock(); kunci.waitLock(20000);
     try { siapkan_(); SpreadsheetApp.flush(); } finally { kunci.releaseLock(); }
   }
@@ -195,13 +221,16 @@ function tambah_(q) {
     senarai.forEach(function (d) { d.ID = tid; });
     if (q.nilai) semakNilai_(ringkas_(q, senarai)); // tolak dahulu sebelum apa-apa ditulis
   }
-  var mula = ada.length ? ada[ada.length - 1]._r + 1 : 2;
   var nilai = senarai.map(function (d) { return t.map(function (h) { return bersih_(nilaiIkut_(d, h)); }); });
   if (nilai.some(function (b) { return !b.join(""); })) throw new Error("Rekod kosong.");
-  var perlu = mula + nilai.length - 1 - s.getMaxRows();
-  if (perlu > 0) s.insertRowsAfter(s.getMaxRows(), perlu);
-  s.getRange(mula, 1, nilai.length, t.length).setNumberFormat("@").setValues(nilai);
+  tulisBawah_(s, ada, nilai);
   if (nama === "HasilKerja" && q.nilai) nilai_({ senarai: [ringkas_(q, senarai)] });
+}
+function tulisBawah_(s, ada, nilai) { // tulis di bawah baris terakhir yang berisi
+  if (!nilai.length) return;
+  var mula = ada.length ? ada[ada.length - 1]._r + 1 : 2, perlu = mula + nilai.length - 1 - s.getMaxRows();
+  if (perlu > 0) s.insertRowsAfter(s.getMaxRows(), perlu);
+  s.getRange(mula, 1, nilai.length, nilai[0].length).setNumberFormat("@").setValues(nilai);
 }
 function ringkas_(q, senarai) { // hasil kerja seorang murid: terus jadi rekod TP
   var d = senarai[0], n = q.nilai;
@@ -264,18 +293,24 @@ function tetapan_(q) {
 }
 
 // ---------- PBD (sulit) ----------
-function failPBD_() {
+var buku_ = null; // buka fail sekali sahaja setiap permintaan
+function failPBD_() { return buku_ || (buku_ = bukaPBD_()); }
+function bukaPBD_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty("pbd");
   if (id) return SpreadsheetApp.openById(id); // gagal = beri ralat; jangan sekali-kali cipta fail kedua secara senyap
   var f = SpreadsheetApp.create(FAIL_PBD), nama = Object.keys(LAJUR_PBD);
   DriveApp.getFileById(f.getId()).setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW);
   nama.forEach(function (n, i) {
-    var s = i ? f.insertSheet(n) : f.getSheets()[0].setName(n);
-    s.getRange(1, 1, 1, LAJUR_PBD[n].length).setNumberFormat("@").setValues([LAJUR_PBD[n]]);
-    s.setFrozenRows(1);
+    tabBaru_(f, n, i ? null : f.getSheets()[0].setName(n));
   });
   p.setProperty("pbd", f.getId());
   return f;
+}
+function tabBaru_(f, n, s) {
+  s = s || f.insertSheet(n);
+  s.getRange(1, 1, 1, LAJUR_PBD[n].length).setNumberFormat("@").setValues([LAJUR_PBD[n]]);
+  s.setFrozenRows(1);
+  return s;
 }
 function helaianPBD_(n) {
   var s = failPBD_().getSheetByName(n);
@@ -312,11 +347,7 @@ function simpanPBD_(tab, senarai, cariLama, kosong) {
     var baris = L.map(function (k) { return o[k]; });
     if (lama) s.getRange(lama._r, 1, 1, L.length).setNumberFormat("@").setValues([baris]); else baru.push(baris);
   });
-  if (baru.length) {
-    var mula = ada.length ? ada[ada.length - 1]._r + 1 : 2, perlu = mula + baru.length - 1 - s.getMaxRows();
-    if (perlu > 0) s.insertRowsAfter(s.getMaxRows(), perlu);
-    s.getRange(mula, 1, baru.length, L.length).setNumberFormat("@").setValues(baru);
-  }
+  tulisBawah_(s, ada, baru);
   buang.sort(function (a, b) { return b - a; }).forEach(function (r) { buangBaris_(s, r); });
 }
 function nilai_(q) { // TP & markah kosong = padam rekod itu
@@ -342,7 +373,7 @@ function folder_() {
 function simpanGambar_(q) {
   if (["image/jpeg", "image/png", "image/webp"].indexOf(q.jenis) < 0) throw new Error("Jenis gambar tidak disokong.");
   if (!q.isi || q.isi.length > 8e6) throw new Error("Gambar terlalu besar.");
-  var nama = String(q.nama || "gambar").replace(/[^\w .()-]/g, "").slice(0, 80) || "gambar";
+  var nama = "gambar-" + Date.now(); // nama fail asal mungkin nama murid, dan pautan Drive boleh dilihat umum
   var f = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(q.isi), q.jenis, nama));
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
   catch (x) { f.setTrashed(true); throw new Error("Google tidak membenarkan gambar dikongsi dari akaun ini."); }

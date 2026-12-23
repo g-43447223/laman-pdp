@@ -121,8 +121,8 @@ window.DATA_CONTOH = {
   {
    "Kod": "kelas",
    "Nama Tab": "Kelas",
-   "Tajuk": "Senarai Kelas & Murid",
-   "Penerangan": "Kelas yang diajar beserta senarai murid.",
+   "Tajuk": "Senarai Kelas",
+   "Penerangan": "Kelas yang diajar.",
    "Warna": ""
   },
   {

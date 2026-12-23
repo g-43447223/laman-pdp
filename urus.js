@@ -43,12 +43,12 @@
   }
   function muat() {
     P.status("Memuat data terkini…");
-    return hantar({ aksi: "semua" }).then(function (r) { window.PBD.set(r.pbd); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
+    return hantar({ aksi: "semua" }).then(function (r) { if (!token) return; window.PBD.set(r.pbd); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
   }
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    window.PBD.set(null); P.muat = null; P.hias = null; butangMenu(); P.papar();
+    window.PBD.set(null); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -100,14 +100,14 @@
     }
     if (m.j === "panjang" || (m.banyak && baru)) {
       isi = "<textarea" + a + ' rows="' + (m.banyak ? 6 : 3) + '">' + esc(nilai) + "</textarea>";
-      if (m.banyak) bantu = "Satu nama setiap baris. Boleh tampal senarai terus.";
+      if (m.banyak) bantu = "Satu nama setiap baris. Boleh tampal senarai terus. Hanya anda yang nampak nama ini.";
     } else if (m.j === "pilih" || m.j === "tahun" || m.j === "satuKelas")
       isi = "<select" + a + ">" + pilihan(m.j === "pilih" ? m.o : m.j === "tahun" ? tahunSemua() : lajur("Kelas", "Kelas"), nilai) + "</select>";
     else if (m.j === "gambar") {
       isi = '<input type="file" accept="image/*"' + a + (tab === "HasilKerja" && baru ? " multiple" : "") + ">";
       if (nilai) isi = '<img class="pra" src="' + esc(P.gambarURL(nilai)) + '" alt="Gambar sekarang">' + isi;
       bantu = (nilai ? "Biarkan kosong untuk kekalkan gambar sekarang. " : "") +
-        (tab === "HasilKerja" ? (baru ? "Boleh pilih beberapa gambar sekali gus. " : "") + "Gambar boleh dilihat umum, jadi elakkan muka murid." : "");
+        (tab === "HasilKerja" ? (baru ? "Boleh pilih beberapa gambar sekali gus. " : "") + "Gambar, tajuk dan penerangan boleh dilihat umum, jadi elakkan muka dan nama murid." : "");
     } else {
       isi = "<input" + a + ' type="' + (m.j === "date" ? "date" : "text") + '"' + (m.j === "url" ? ' inputmode="url"' : "") +
         ' value="' + esc(m.j === "date" ? iso(nilai) : nilai) + '" placeholder="' + esc(m.j === "url" ? "https://…" : m.p || "") + '"' + (m.j === "cadang" ? ' list="cadang-' + m.n + '"' : "") + ">";
@@ -185,7 +185,7 @@
       var n = (P.data().Murid || []).filter(function (m) { return v(m, "Kelas") === v(baris, "Kelas"); }).length;
       if (n) tambahan = "<p><b>" + n + " murid</b> dalam kelas ini akan dipadam sekali.</p>";
     }
-    buka("Padam?", "<p>\"" + esc(nama) + "\" akan dibuang dari laman dan Google Sheet.</p>" + tambahan, "Padam", function () {
+    buka("Padam?", "<p>\"" + esc(nama) + "\" akan dibuang dari laman dan " + (tab === "Murid" ? "fail sulit" : "Google Sheet") + ".</p>" + tambahan, "Padam", function () {
       return hantar({ aksi: "padam", op: id, tab: tab, r: baris._r, asal: baris }).then(function (r) { selesai(r, false, "Sudah dipadam"); });
     }, true);
   }
