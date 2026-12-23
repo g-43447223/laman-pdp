@@ -61,11 +61,11 @@ a { color: inherit; }
 .icon-btn svg { width: 22px; height: 22px; }
 
 /* ---------- Carousel ---------- */
-.hero { position: relative; max-width: 1100px; margin: 0 auto; }
+.hero { --w: min(86vw, 560px); position: relative; max-width: 1100px; margin: 0 auto; }
 .carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-  padding: 4px 7vw 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  padding: 4px calc(50% - var(--w) / 2) 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .carousel::-webkit-scrollbar { display: none; }
-.card { flex: 0 0 86vw; max-width: 560px; scroll-snap-align: center; text-align: center;
+.card { flex: 0 0 var(--w); scroll-snap-align: center; text-align: center;
   transition: transform .45s ease, opacity .45s ease; opacity: .35; transform: scale(.88); }
 .card.active { opacity: 1; transform: none; }
 .kicker { display: inline-block; font-size: 11.5px; font-weight: 650; letter-spacing: .7px; text-transform: uppercase; color: var(--deep);
@@ -242,8 +242,7 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 
 /* ---------- Skrin besar ---------- */
 @media (min-width: 760px) {
-  .card { flex-basis: 54%; }
-  .carousel { padding-inline: 23%; }
+  .hero { --w: min(54vw, 560px); }
   .stage { height: 440px; }
   .card h1 { font-size: 42px; }
   .card:not(.active) { opacity: .28; }
