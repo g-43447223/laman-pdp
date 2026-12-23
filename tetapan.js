@@ -10,4 +10,4 @@
 //  Selepas ini, semua kandungan diurus dalam Google Sheet sahaja.
 // =====================================================================
 
-var PAUTAN_GOOGLE_SHEET = "";
+var PAUTAN_GOOGLE_SHEET = "https://docs.google.com/spreadsheets/d/11mchq6Bu1JRLnVShg7DVM6iD-zsqEmXbsYFDA1p9mcY/edit";

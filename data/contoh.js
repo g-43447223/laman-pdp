@@ -75,6 +75,11 @@ window.DATA_CONTOH = {
    "Perkara": "gambar_sekolah",
    "Nilai": "",
    "Panduan": "Kosongkan = guna lukisan vektor sekolah. Atau tampal pautan gambar"
+  },
+  {
+   "Perkara": "notis",
+   "Nilai": "Laman dalam pembinaan. Sebahagian maklumat di bawah hanyalah contoh.",
+   "Panduan": "Amaran kuning di setiap tab. Padam teks ini apabila semua maklumat sudah betul"
   }
  ],
  "Elemen": [
