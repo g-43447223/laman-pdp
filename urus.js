@@ -241,6 +241,7 @@
     b.addEventListener("keyup", function (ev) { if (ev.key === " ") ev.preventDefault(); });
     return b;
   }
+  var mata = null; // pemerhati butang tambah
   function hias(kod) {
     var panel = document.querySelector("#panel"), bar = document.createElement("div"), tab = TAB_KOD[kod];
     bar.className = "bar-guru"; window.RPH.hariIni(kod === "profil");
@@ -250,10 +251,12 @@
     }));
     panel.querySelector(".panel-head").insertAdjacentElement("afterend", bar);
     if (kod === "profil" && sandaran) { var sd = document.createElement("div"); sd.className = "sandaran"; bar.insertAdjacentElement("afterend", sd); paparSandaran(); }
-    // salinan terapung: sentiasa kelihatan walaupun panel berada di bawah skrin
-    terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
+    // salinan terapung: keluar hanya apabila butang asal di luar skrin
+    terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false; if (mata) mata.disconnect();
 
     if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
+    else if (kod === "rph" && window.RPH.setahun().sesi.length) terapung.hidden = true; // senarai RPH setahun yang utama di sini
+    else { terapung.hidden = true; mata = new IntersectionObserver(function (e) { if (token) terapung.hidden = e[e.length - 1].isIntersecting; }, { rootMargin: "-60px 0px 0px 0px" }); mata.observe(bar.firstChild); }
     if (kod === "jadual") bar.appendChild(butang("📷 Baca dari gambar", "Baca jadual dari gambar", "btn-guru gambar", window.JADUAL.mula));
     if (kod === "rph") window.RPH.papar(bar);
     if (kod === "kelas") panel.querySelectorAll('li[data-tab="Murid"]').forEach(function (li) {
@@ -303,7 +306,7 @@
         return hidup();
       }).then(function () {
         beritahu("Mod Guru aktif. Tekan ＋ untuk menambah.");
-        setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "smooth" }); else document.querySelector(".tabs").scrollIntoView({ behavior: "smooth", block: "start" }); }, 150);
+        setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
       });
     });
   };

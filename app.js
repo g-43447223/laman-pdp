@@ -190,7 +190,7 @@
     kod: function () { return ELEMEN[aktif].kod; },
     kelasDipilih: function () { return pilihan[ELEMEN[aktif].kod] || ""; },
     kelasBaris: kelasBaris, tarikh: tarikh, tetapan: function (k) { return T[k] || ""; },
-    papar: function () { paparPanel(); },
+    papar: function () { paparPanel(); }, keKandungan: keKandungan,
     status: setStatus,
     guna: function (data, semua) {
       D = data; sumber = "sheet"; masaKemas = new Date().toISOString();
@@ -407,8 +407,7 @@
       return susun.map(function (h) {
         return '<div class="day' + (h === hariIni ? " today" : "") + '"><h4>' + esc(h) + (h === hariIni ? "<em>HARI INI</em>" : "") + "</h4>" +
           ikut[h].slice().sort(function (a, b) { return masaNilai(v(a, "Masa")) - masaNilai(v(b, "Masa")); }).map(function (r) {
-            return '<div class="slot"' + atributUrus("Jadual", r) + '><span>' + esc(v(r, "Masa")) + "</span><span><b>" + esc(v(r, "Kelas")) + "</b> · " +
-              esc(v(r, "Subjek")) + (v(r, "Catatan") ? " <small>(" + esc(v(r, "Catatan")) + ")</small>" : "") + "</span></div>";
+            return '<div class="slot"' + atributUrus("Jadual", r) + '><span>' + esc(v(r, "Masa")) + "</span><span><b>" + esc(v(r, "Kelas")) + "</b><small>" + esc([v(r, "Subjek"), v(r, "Catatan")].filter(Boolean).join(" · ")) + "</small>" + "</span></div>";
           }).join("") + "</div>";
       }).join("");
     },
@@ -489,6 +488,12 @@
     try { history.replaceState(null, "", "#" + e.kod); } catch (x) {}
   }
 
+  // Bawa pembaca ke permulaan kandungan tab. Tanpa "paksa": hanya jika sudah skrol melepasinya.
+  function keKandungan(paksa) {
+    var y = $("#desc").getBoundingClientRect().top + window.scrollY - document.querySelector(".tabs").offsetHeight - 22;
+    if (paksa || window.scrollY > y) window.scrollTo({ top: y, behavior: "instant" });
+  }
+
   function setStatus(teks) {
     var s = teks || (sumber === "sheet"
       ? "✅ Data daripada Google Sheet" + (masaKemas ? " · dikemas kini " + new Date(masaKemas).toLocaleString("ms-MY") : "")
@@ -519,7 +524,7 @@
     }, { passive: true });
 
     $("#tabs").addEventListener("click", function (ev) {
-      var b = ev.target.closest(".tab"); if (b) setAktif(+b.dataset.i, true);
+      var b = ev.target.closest(".tab"); if (b) { setAktif(+b.dataset.i, true); keKandungan(); }
     });
     car.addEventListener("click", function (ev) {
       var c = ev.target.closest(".card"); if (c && +c.dataset.i !== aktif) setAktif(+c.dataset.i, true);
@@ -533,8 +538,13 @@
       if (ev.key === "Escape") { tutupMenu(); $("#lightbox").hidden = true; }
     });
     $("#btnHome").onclick = $("#btnBrand").onclick = function (ev) {
-      ev.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); setAktif(0, true);
+      ev.preventDefault(); setAktif(0, true); window.scrollTo({ top: 0, behavior: "instant" }); // skrol selepas panel siap dilukis
     };
+
+    // gambar hasil kerja yang gagal dibuka: tunjuk ikon, bukan gambar rosak
+    $("#panel").addEventListener("error", function (ev) {
+      var ph = ev.target.tagName === "IMG" && ev.target.closest(".ph"); if (ph) { ph.textContent = "🎨"; ph.closest(".work").dataset.img = ""; }
+    }, true);
 
     // panel: tapisan kelas & galeri
     $("#panel").addEventListener("click", function (ev) {
@@ -558,7 +568,7 @@
     $("#menuBackdrop").onclick = tutupMenu;
     $("#menuList").addEventListener("click", function (ev) {
       var b = ev.target.closest("button"); if (!b) return;
-      tutupMenu(); setAktif(+b.dataset.i, true); $("#tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+      tutupMenu(); setAktif(+b.dataset.i, true); keKandungan(true);
     });
     $("#btnReload").onclick = function () { muatSheet(); };
 

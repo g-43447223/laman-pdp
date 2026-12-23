@@ -313,7 +313,7 @@
         (esok.length ? '<div class="group-title">Kelas seterusnya: ' + esc(esok[0].hari + ", " + P.tarikh(esok[0].tarikh)) + "</div>" + senarai(esok) : "") +
         (belum.length ? '<details class="hi-belum"' + (bukaBelum ? " open" : "") + "><summary>✍️ <b>" + belum.length + " refleksi belum diisi</b> <small>dalam 14 hari lepas</small></summary>" + senarai(belum, true) + "</details>" : "")) + '<div class="hi-alat"></div>';
     var alat = el.querySelector(".hi-alat"), mulaan = jalan.filter(function (o) { return o.mula <= jam; }), kelasKini = mulaan[mulaan.length - 1] || jalan[0]; // kelas sekarang atau yang baru selesai
-    function pergi(tab) { location.hash = tab; setTimeout(function () { document.querySelector(".tabs").scrollIntoView({ block: "start" }); }, 100); }
+    function pergi(tab) { location.hash = tab; setTimeout(function () { P.keKandungan(true); }, 100); }
     if (semua.length) alat.appendChild(U.butang("📖 RPH minggu ini", "Buka RPH minggu ini", "btn-guru kecil", function () { minggu = mingguIni(); kelas = ""; pergi("rph"); }));
     alat.appendChild(U.butang("📊 Rekod TP", "Rekod tahap penguasaan murid", "btn-guru kecil", function () { window.PBD.pilihKelas(kelasKini && kelasKini.kelas); pergi("pentaksiran"); }));
     el.onclick = function (ev) { var b = ev.target.closest("button[data-i]"); if (b) buka(semua[b.dataset.i]); };
