@@ -295,3 +295,13 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); z-index: 70; padding: 12px 20px; border-radius: 99px;
   font-weight: 600; font-size: 14.5px; color: #fff; background: rgba(29,29,31,.92); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: calc(100% - 32px); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
+.kunci-guru { height: 42px; padding: 0 14px; border-radius: 99px; font-size: 13.5px; font-weight: 650; white-space: nowrap;
+  border: 1px solid rgba(255,255,255,.8); background: rgba(255,255,255,.6); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(20,30,80,.08); }
+.guru-on .kunci-guru { background: var(--c2); color: #fff; }
+.terapung { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 30; border: 2px solid #fff; padding: 14px 20px; font-size: 15.5px;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--c2) 45%, transparent), 0 4px 12px rgba(0,0,0,.18); }
+.terapung[hidden] { display: none; }
+.guru-on .toast { bottom: calc(env(safe-area-inset-bottom) + 88px); }
+.guru-on .footer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+@media (max-width: 420px) { .topbar { padding-inline: 14px; } .actions { gap: 6px; } .brand img { width: 34px; height: 34px; } }
+.brand span { min-width: 0; overflow: hidden; } .brand b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .actions { flex: none; }

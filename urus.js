@@ -225,6 +225,8 @@
       var k = P.kelasDipilih(); borang(tab, null, k ? { Kelas: k } : null);
     }));
     panel.querySelector(".panel-head").insertAdjacentElement("afterend", bar);
+    // salinan terapung: sentiasa kelihatan walaupun panel berada di bawah skrin
+    terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
 
     panel.querySelectorAll("[data-r]").forEach(function (el) {
       var tb = el.dataset.tab, r = cari(tb, el.dataset.r); if (!r) return;
@@ -248,8 +250,14 @@
   // ---------- Masuk ----------
   var bm = document.createElement("button"); bm.className = "btn wide ghost";
   document.querySelector("#btnReload").insertAdjacentElement("beforebegin", bm);
-  function butangMenu() { bm.textContent = token ? "🔓 Keluar Mod Guru" : "🔐 Mod Guru"; document.body.classList.toggle("guru-on", !!token); }
-  bm.onclick = function () {
+  var kunciAtas = document.createElement("button"); kunciAtas.className = "kunci-guru";
+  document.querySelector(".actions").insertAdjacentElement("afterbegin", kunciAtas);
+  var terapung = document.createElement("button"); terapung.className = "btn-guru terapung"; terapung.hidden = true; document.body.appendChild(terapung);
+  function butangMenu() {
+    kunciAtas.textContent = token ? "🔓 Keluar" : "🔐 Guru"; kunciAtas.setAttribute("aria-label", token ? "Keluar Mod Guru" : "Masuk Mod Guru");
+    if (!token) terapung.hidden = true;
+    bm.textContent = token ? "🔓 Keluar Mod Guru" : "🔐 Mod Guru"; document.body.classList.toggle("guru-on", !!token); }
+  kunciAtas.onclick = bm.onclick = function () {
     document.querySelector("#menuBackdrop").click();
     if (token) { keluar(); beritahu("Sudah keluar"); return; }
     buka("Mod Guru", '<p>Untuk guru sahaja. Selepas masuk, butang tambah, edit dan padam akan keluar di setiap tab.</p>' +
@@ -257,6 +265,9 @@
       return hantar({ aksi: "masuk", kata: f.elements.kata.value }).then(function (r) {
         token = r.token; try { localStorage.setItem(KUNCI, token); } catch (e) {}
         return hidup();
+      }).then(function () {
+        beritahu("Mod Guru aktif. Tekan ＋ untuk menambah.");
+        setTimeout(function () { document.querySelector(".tabs").scrollIntoView({ behavior: "smooth", block: "start" }); }, 150);
       });
     });
   };
