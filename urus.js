@@ -41,14 +41,18 @@
         throw new Error(r.ralat || "Tidak berjaya.");
       }, function (e) { clearTimeout(masa); throw e; });
   }
+  // Penunjuk di bawah skrin sementara butang Mod Guru belum keluar
+  var pil = document.createElement("button"); pil.className = "pil-guru"; pil.hidden = true; pil.setAttribute("role", "status"); document.body.appendChild(pil);
+  pil.onclick = function () { if (pil.classList.contains("gagal")) muat(); };
+  function penunjuk(s, gagal) { pil.hidden = !s; pil.classList.toggle("gagal", !!gagal); document.body.classList.toggle("guru-muat", !!s); pil.innerHTML = (gagal ? "" : '<i aria-hidden="true"></i>') + esc(s || ""); }
   function muat() {
-    P.status("Memuat data terkini…");
-    return hantar({ aksi: "semua" }).then(function (r) { if (!token) return; window.PBD.set(r.pbd); window.RPH.set(r.rph || [], r.indeks || []); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
+    P.status("Memuat data terkini…"); penunjuk("Memuatkan Mod Guru…");
+    return hantar({ aksi: "semua" }).then(function (r) { penunjuk(""); if (!token) return; window.PBD.set(r.pbd); window.RPH.set(r.rph || [], r.indeks || []); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); if (token) penunjuk("⚠️ Mod Guru gagal dimuatkan. Tekan untuk cuba lagi", true); else penunjuk(""); });
   }
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    window.PBD.set(null); window.RPH.set(null); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
+    penunjuk(""); window.PBD.set(null); window.RPH.set(null); window.RPH.hariIni(false); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -223,7 +227,7 @@
   }
   function hias(kod) {
     var panel = document.querySelector("#panel"), bar = document.createElement("div"), tab = TAB_KOD[kod];
-    bar.className = "bar-guru";
+    bar.className = "bar-guru"; window.RPH.hariIni(kod === "profil");
     if (kod === "profil") bar.appendChild(butang("✏️ Edit profil & sekolah", "Edit profil dan sekolah", "btn-guru", editProfil));
     else bar.appendChild(butang("＋ Tambah " + BORANG[tab].nama, "Tambah " + BORANG[tab].nama, "btn-guru", function () {
       var k = P.kelasDipilih(); borang(tab, null, k ? { Kelas: k } : null);
@@ -282,9 +286,11 @@
         return hidup();
       }).then(function () {
         beritahu("Mod Guru aktif. Tekan ＋ untuk menambah.");
-        setTimeout(function () { document.querySelector(".tabs").scrollIntoView({ behavior: "smooth", block: "start" }); }, 150);
+        setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "smooth" }); else document.querySelector(".tabs").scrollIntoView({ behavior: "smooth", block: "start" }); }, 150);
       });
     });
   };
+  // Aplikasi dibuka semula selepas lama ditutup: kemas kini "Hari Ini" ikut masa sekarang
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && token && P.hias && P.kod() === "profil" && !d.open) window.RPH.hariIni(true); });
   if (token) hidup(); else butangMenu();
 })();

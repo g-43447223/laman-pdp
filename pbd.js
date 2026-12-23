@@ -234,6 +234,7 @@
     bidang: BIDANG.map(function (b) { return b[0]; }),
     set: function (d) { D = d || null; }, sambung: function (u) { U = u; }, papar: papar, murid: profil,
     bilTugasan: function (id) { var s = {}; rekod().forEach(function (r) { if (r.TugasanID === id && (r.TP || r.Markah)) s[r.MuridID] = 1; }); return Object.keys(s).length; },
+    pilihKelas: function (k) { if (k) kelas = k; },
     mula: function () { borangNilai({ murid: muridKelas([kelas]), kelas: kelas, bidang: "" }); },
     nilaiTugasan: function (r) {
       var ks = P.kelasBaris(r);

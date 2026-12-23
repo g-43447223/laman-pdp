@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   "use strict";
-  var P = window.PDP, esc = P.esc, v = P.v, U = null, REKOD = null, INDEKS = [], ISI = {}, minggu = -1, kelas = "";
+  var P = window.PDP, esc = P.esc, v = P.v, U = null, REKOD = null, INDEKS = [], ISI = {}, minggu = -1, kelas = "", bukaBelum = false;
   var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"], SESI = "2027", KF = "lamanPdP.rphFormat";
   // Isnin setiap minggu persekolahan
   var MINGGU = ("01-04 01-11 01-18 01-25 02-01 02-08 02-15 02-22 03-01 03-15 03-22 03-29 04-05 04-12 04-19 04-26 05-03 05-10 05-17 06-07 06-14 06-21 06-28 07-05 07-12 07-19 07-26 " +
@@ -258,10 +258,9 @@
       }).join("") + '</select><button data-m="1" aria-label="Minggu seterusnya"' + (minggu >= MINGGU.length ? " disabled" : "") + ">›</button></div>" +
       '<div class="list">' + ini.map(function (o) {
         var kepala = o.tarikh !== hari ? '<div class="rph-hari">' + o.hari + ", " + esc(P.tarikh(o.tarikh)) + "</div>" : ""; hari = o.tarikh;
-        var siap = o.rekod.Refleksi || o.rekod.Capai;
         return kepala + '<button class="item rph' + (o.jalan ? "" : " cuti") + '" data-i="' + semua.indexOf(o) + '"><span class="ic">' + (o.jalan ? "📝" : "🏖️") + '</span><span class="tx"><small>' + esc([o.masa, o.kelas].join(" · ")) + "</small>" +
           (!o.jalan ? "<b>" + esc(o.cuti || "Kelas tidak berjalan") + "</b>" : o.ls.map(function (l) { var u = (o.ubah.f || {})[kod(l)] || {}; return '<b dir="auto">' + esc(u.tajuk || l.tajuk) + '</b><i class="tanda">' + esc(namaBidang(l)) + "</i>"; }).join("") || "<b>Pilih RPH</b>") +
-          (o.jalan && siap ? '<i class="tanda ok">Refleksi siap</i>' : "") + (o.jalan && (o.ubah.f || o.ubah.l) ? '<i class="tanda">Diubah</i>' : "") + "</span></button>";
+          (o.jalan && siap(o) ? '<i class="tanda ok">Refleksi siap</i>' : "") + (o.jalan && (o.ubah.f || o.ubah.l) ? '<i class="tanda">Diubah</i>' : "") + "</span></button>";
       }).join("") + "</div>" + (lebih.length ? '<p class="kecil">ℹ️ Tidak muat dalam jadual minggu ini: ' + lebih.join("; ") + ".</p>" : "") + '<div class="pbd-alat">' + pilihFormat() + '</div><p class="kecil">Sumber isi: RPH 2027 Cikgu2Cikgu dalam Drive anda. Semak dan ubah suai sebelum digunakan.</p>') + '<div class="group-title">RPH dikongsi (umum)</div>';
     selepas.insertAdjacentElement("beforebegin", el);
     if (!INDEKS.length) { el.querySelector(".rph-mula").appendChild(U.butang("⬇️ Masukkan RPH dari Drive", "Masukkan RPH dari Drive", "btn-guru", import_)); return; }
@@ -282,12 +281,52 @@
     };
   }
 
+  // ---------- Hari Ini: di atas Laman Utama ----------
+  function siap(o) { return !!(o.rekod.Refleksi || o.rekod.Capai); }
+  function hariIni(tunjuk) {
+    var utama = document.querySelector("main"), hero = utama.querySelector(".hero"), lama = utama.querySelector(".hari-ini"), sebelum = hero.getBoundingClientRect().top;
+    if (lama) lama.remove();
+    if (tunjuk && REKOD) utama.insertBefore(binaHariIni(), hero);
+    // kandungan yang sedang dibaca tidak melompat apabila bahagian ini keluar atau hilang
+    var beza = hero.getBoundingClientRect().top - sebelum; if (beza && sebelum < 0) window.scrollBy({ top: beza, behavior: "instant" });
+  }
+  function binaHariIni() {
+    var kini = new Date(), tr = iso(kini), jam = kini.getHours() * 60 + kini.getMinutes(), semua = setahun().sesi, el = document.createElement("section");
+    function tamat(o) { return o.tarikh < tr || (o.tarikh === tr && o.mula + o.min <= jam); }
+    var ini = semua.filter(function (o) { return o.tarikh === tr; }), jalan = ini.filter(function (o) { return o.jalan; }), akan = semua.filter(function (o) { return o.jalan && o.tarikh > tr; });
+    var habis = jalan.every(tamat), esok = habis && akan.length ? akan.filter(function (o) { return o.tarikh === akan[0].tarikh; }) : [];
+    var had = new Date(kini); had.setDate(had.getDate() - 14); had = iso(had);
+    var belum = semua.filter(function (o) { return o.jalan && o.ls.length && o.tarikh >= had && tamat(o) && !siap(o); }).reverse();
+    var depan = jalan.filter(function (o) { return !tamat(o) && o.mula > jam; })[0];
+    function kad(o, tarikh) {
+      var t = o.tarikh !== tr ? "" : tamat(o) ? "" : o.mula <= jam ? "Sekarang" : o === depan ? "Seterusnya" : "";
+      return '<button class="item rph' + (t === "Sekarang" ? " kini" : "") + '" data-i="' + semua.indexOf(o) + '"><span class="ic">' + (siap(o) ? "✅" : "📝") + '</span><span class="tx"><small>' + esc((tarikh ? [o.hari + ", " + P.tarikh(o.tarikh)] : []).concat(o.masa, o.kelas).join(" · ")) + "</small>" +
+        (o.ls.map(function (l) { var u = (o.ubah.f || {})[kod(l)] || {}; return '<b dir="auto">' + esc(u.tajuk || l.tajuk) + '</b><i class="tanda">' + esc(namaBidang(l)) + "</i>"; }).join("") || "<b>Pilih RPH</b>") +
+        (t ? '<i class="tanda ok">' + t + "</i>" : "") + (siap(o) ? '<i class="tanda ok">Refleksi siap</i>' : "") + "</span></button>";
+    }
+    function senarai(a, tarikh) { return '<div class="list">' + a.map(function (o) { return kad(o, tarikh); }).join("") + "</div>"; }
+    var cuti = ini.filter(function (o) { return !o.jalan; })[0], tiada = cuti ? "🏖️ " + (cuti.cuti || "Kelas tidak berjalan hari ini") + "." : "Tiada kelas Pendidikan Islam hari ini.";
+    el.className = "hari-ini glass rph-auto"; el.setAttribute("aria-label", "Hari Ini");
+    el.innerHTML = '<div class="hi-kepala"><div><h2>Hari Ini</h2><p>' + esc(kini.toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</p></div></div>" +
+      (!semua.length ? '<div class="empty">Isi tab <b>Jadual</b> dan <b>Kelas</b> dahulu. Kelas setiap hari akan keluar di sini.</div>' :
+        (jalan.length ? senarai(jalan) : '<p class="hi-tiada">' + esc(tiada) + "</p>") +
+        (esok.length ? '<div class="group-title">Kelas seterusnya: ' + esc(esok[0].hari + ", " + P.tarikh(esok[0].tarikh)) + "</div>" + senarai(esok) : "") +
+        (belum.length ? '<details class="hi-belum"' + (bukaBelum ? " open" : "") + "><summary>✍️ <b>" + belum.length + " refleksi belum diisi</b> <small>dalam 14 hari lepas</small></summary>" + senarai(belum, true) + "</details>" : "")) + '<div class="hi-alat"></div>';
+    var alat = el.querySelector(".hi-alat"), mulaan = jalan.filter(function (o) { return o.mula <= jam; }), kelasKini = mulaan[mulaan.length - 1] || jalan[0]; // kelas sekarang atau yang baru selesai
+    function pergi(tab) { location.hash = tab; setTimeout(function () { document.querySelector(".tabs").scrollIntoView({ block: "start" }); }, 100); }
+    if (semua.length) alat.appendChild(U.butang("📖 RPH minggu ini", "Buka RPH minggu ini", "btn-guru kecil", function () { minggu = mingguIni(); kelas = ""; pergi("rph"); }));
+    alat.appendChild(U.butang("📊 Rekod TP", "Rekod tahap penguasaan murid", "btn-guru kecil", function () { window.PBD.pilihKelas(kelasKini && kelasKini.kelas); pergi("pentaksiran"); }));
+    el.onclick = function (ev) { var b = ev.target.closest("button[data-i]"); if (b) buka(semua[b.dataset.i]); };
+    var dt = el.querySelector(".hi-belum"); if (dt) dt.addEventListener("toggle", function () { bukaBelum = dt.open; });
+    return el;
+  }
+
   window.RPH = {
     set: function (r, x) {
       if (!r && !x) { REKOD = null; INDEKS = []; ISI = {}; return; } // log keluar: buang semua daripada ingatan
       if (r) REKOD = r;
       if (x) INDEKS = x.map(function (a) { return { t: a[0], m: +a[1], b: +a[2], j: a[3], bidang: a[4], tajuk: a[5] }; });
     },
-    sambung: function (u) { U = u; }, papar: papar, setahun: setahun
+    sambung: function (u) { U = u; }, papar: papar, setahun: setahun, hariIni: hariIni
   };
 })();

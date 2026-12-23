@@ -378,3 +378,14 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .jg-ragu { display: block; margin-top: 6px; color: #8a4b00; font-weight: 600; } .jg-baris.ragu .jg-masa input { border-color: #d98200; background: #fff8ec; }
 .jg-baris.tiada [data-n="kelas"] { border-color: #d98200; background: #fff8ec; }
 .jg-dua .jg-masa, .jg-masa + select { grid-column: 1 / -1; } .jg-dua .jg-masa input { padding: 0 9px; font-size: 16px; }
+
+.hari-ini { max-width: 760px; margin: 14px auto 6px; padding: 20px 18px 8px; border-radius: 28px; } @media (max-width: 800px) { .hari-ini { margin-left: 14px; margin-right: 14px; } }
+.hi-kepala h2 { margin: 0; font-size: 26px; letter-spacing: -.02em; } .hi-kepala p { margin: 2px 0 14px; color: var(--muted); font-weight: 600; } .hi-tiada { margin: 0 0 14px; font-weight: 600; }
+.hari-ini .group-title { margin-top: 18px; } .hari-ini .item.kini { box-shadow: 0 0 0 2px var(--c2); }
+.hi-belum { margin-top: 14px; } .hi-belum summary { cursor: pointer; padding: 13px 15px; border-radius: 18px; background: #fff3d6; color: #6b4300; } .hi-belum summary small { white-space: nowrap; } .hi-belum .list { margin-top: 8px; }
+.hi-alat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .hi-alat .btn-guru.kecil { margin: 0 0 12px; }
+.pil-guru { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 13px 18px; border: 0; border-radius: 99px; font: inherit; font-size: 14.5px; font-weight: 650; text-align: left; color: #fff; background: rgba(29,29,31,.88); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.pil-guru[hidden] { display: none; } .pil-guru.gagal { cursor: pointer; background: #a3261b; } .guru-muat .btn-guru.terapung { display: none; }
+.pil-guru i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: pusing-pil .8s linear infinite; } @keyframes pusing-pil { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pil-guru i { animation-duration: 3s; } }
+@media print { .hari-ini, .pil-guru { display: none !important; } }
