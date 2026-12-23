@@ -360,7 +360,8 @@
     var e = ELEMEN[aktif];
     $("#desc").textContent = e.penerangan;
     $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
-      "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" + PAPAR[e.kod]();
+      "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" +
+      (sumber === "contoh" ? '<p class="contoh">Laman dalam pembinaan. Maklumat di bawah hanyalah contoh.</p>' : "") + PAPAR[e.kod]();
   }
 
   function paparFooter() {

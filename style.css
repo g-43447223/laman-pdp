@@ -155,6 +155,7 @@ a { color: inherit; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 6px 16px color-mix(in srgb, var(--c2) 30%, transparent); }
 .panel-head h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.3px; }
 .panel-head small { color: var(--muted); }
+.contoh { margin: 0 2px 14px; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 600; color: #7a4b00; background: #fff3d6; }
 .lead { line-height: 1.65; margin: 0 2px 16px; }
 
 /* baris "sel" gaya iOS */

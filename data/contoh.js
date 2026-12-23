@@ -48,8 +48,8 @@ window.DATA_CONTOH = {
   },
   {
    "Perkara": "kelulusan",
-   "Nilai": "Ijazah Sarjana Muda Perguruan (Pendidikan Islam)",
-   "Panduan": "Boleh tulis beberapa baris"
+   "Nilai": "",
+   "Panduan": "Contoh: Ijazah Sarjana Muda Perguruan. Kosongkan jika tidak mahu dipaparkan"
   },
   {
    "Perkara": "pengalaman",
@@ -139,20 +139,20 @@ window.DATA_CONTOH = {
   {
    "Tahun": "Tahun 4",
    "Tajuk": "DSKP Pendidikan Islam Tahun 4",
-   "Pautan": "https://anyflip.com/flxql/upzs/basic",
-   "Catatan": "KSSR Semakan 2017 (sila semak)"
+   "Pautan": "https://drive.google.com/file/d/1kQqqMOEW-cFrL3eSiom4k3svgFK3B6H8/view",
+   "Catatan": "KSSR Semakan 2017"
   },
   {
    "Tahun": "Tahun 5",
    "Tajuk": "DSKP Pendidikan Islam Tahun 5",
    "Pautan": "https://asiemodel.net/wp-content/uploads/2022/08/010_DSKP_KSSR_Semakan_2017_P_Islam_Thn5-PRINT.pdf",
-   "Catatan": "KSSR Semakan 2017 (sila semak)"
+   "Catatan": "KSSR Semakan 2017"
   },
   {
    "Tahun": "Tahun 6",
    "Tajuk": "DSKP Pendidikan Islam Tahun 6",
    "Pautan": "https://asiemodel.net/wp-content/uploads/2022/08/Pendidikan-Islam-semakan-2017-T6.pdf",
-   "Catatan": "KSSR Semakan 2017 (sila semak)"
+   "Catatan": "KSSR Semakan 2017"
   }
  ],
  "RPT": [
@@ -160,19 +160,19 @@ window.DATA_CONTOH = {
    "Tahun": "Tahun 4",
    "Tajuk": "RPT Pendidikan Islam Tahun 4 2026",
    "Pautan": "",
-   "Catatan": "Tampal pautan Google Drive"
+   "Catatan": ""
   },
   {
    "Tahun": "Tahun 5",
    "Tajuk": "RPT Pendidikan Islam Tahun 5 2026",
    "Pautan": "",
-   "Catatan": "Tampal pautan Google Drive"
+   "Catatan": ""
   },
   {
    "Tahun": "Tahun 6",
    "Tajuk": "RPT Pendidikan Islam Tahun 6 2026",
    "Pautan": "",
-   "Catatan": "Tampal pautan Google Drive"
+   "Catatan": ""
   }
  ],
  "RPH": [
@@ -305,7 +305,7 @@ window.DATA_CONTOH = {
    "Kelas": "4 Bestari",
    "Tajuk": "Peta Minda Rukun Iman",
    "Gambar": "",
-   "Penerangan": "Tampal pautan gambar Google Drive di lajur Gambar"
+   "Penerangan": ""
   },
   {
    "Tarikh": "2026-02-10",
