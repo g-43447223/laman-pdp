@@ -495,7 +495,7 @@
 
   function paparSemua() {
     sediakan(); paparKepala(); paparCarousel(); paparFooter();
-    requestAnimationFrame(function () { setAktif(aktif, "segera"); });
+    setAktif(aktif, "segera");
     setStatus();
   }
 
