@@ -308,6 +308,7 @@ window.DATA_CONTOH = {
   {
    "Tarikh": "2026-02-03",
    "Kelas": "4 Bestari",
+   "Unit": "Akidah",
    "Tajuk": "Peta Minda Rukun Iman",
    "Gambar": "",
    "Penerangan": ""
@@ -315,6 +316,7 @@ window.DATA_CONTOH = {
   {
    "Tarikh": "2026-02-10",
    "Kelas": "5 Bestari",
+   "Unit": "Jawi",
    "Tajuk": "Latihan Menulis Jawi",
    "Gambar": "",
    "Penerangan": ""

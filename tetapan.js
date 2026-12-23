@@ -11,3 +11,6 @@
 // =====================================================================
 
 var PAUTAN_GOOGLE_SHEET = "https://docs.google.com/spreadsheets/d/11mchq6Bu1JRLnVShg7DVM6iD-zsqEmXbsYFDA1p9mcY/edit";
+
+// Pautan skrip Mod Guru (butang tambah, edit, padam). Kosong = Mod Guru tidak dipaparkan.
+var PAUTAN_SKRIP = "";

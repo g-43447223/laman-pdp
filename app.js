@@ -75,8 +75,12 @@
     return d.toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" });
   }
   function tarikhNilai(s) { var d = keTarikh(s); return isNaN(d) ? 0 : d.getTime(); }
+  function masaNilai(s) { // "7:30 - 8:30" kepada minit; 1:00 hingga 6:59 dikira petang
+    var m = String(s).match(/(\d{1,2})[:.](\d{2})/); if (!m) return 9999;
+    return (+m[1] < 7 ? +m[1] + 12 : +m[1]) * 60 + +m[2];
+  }
   function kosong(tab, teks) {
-    return '<div class="empty">' + (teks || "Belum ada maklumat.") + '<br>Tambah dalam Google Sheet, tab <b>' + esc(tab) + "</b>.</div>";
+    return '<div class="empty" data-kosong="' + esc(tab) + '">' + (teks || "Belum ada maklumat.") + "</div>";
   }
 
   // ---------- CSV ----------
@@ -159,11 +163,13 @@
   }
   function muatSheet() {
     var id = idSheet();
+    if (window.PDP.muat) return window.PDP.muat(); // mod guru: data terus daripada skrip Sheet
     if (!id) { setStatus(); return Promise.resolve(); }
     setStatus("Memuat data terkini…");
     return Promise.all(NAMA_SHEET.map(function (n) {
       return ambilTab(id, n).then(function (r) { return [n, r]; }, function (e) { return [n, null, e]; });
     })).then(function (hasil) {
+      if (window.PDP.muat) return;
       var gagal = hasil.filter(function (h) { return h[1] === null; });
       if (gagal.length === hasil.length) throw gagal[0][2];
       var data = {};
@@ -175,6 +181,23 @@
       setStatus("⚠️ Gagal memuat Google Sheet (" + e.message + "). Memaparkan data simpanan.");
     });
   }
+
+  // ---------- Sambungan untuk mod guru (urus.js) ----------
+  var pilihan = {}, bukaan = {}; // tapisan kelas & folder terbuka, diingati semasa panel dilukis semula
+  window.PDP = {
+    esc: esc, v: v, keTarikh: keTarikh, gambarURL: gambarURL,
+    data: function () { return D; },
+    kod: function () { return ELEMEN[aktif].kod; },
+    kelasDipilih: function () { return pilihan[ELEMEN[aktif].kod] || ""; },
+    papar: function () { paparPanel(); },
+    status: setStatus,
+    guna: function (data, semua) {
+      D = data; sumber = "sheet"; masaKemas = new Date().toISOString();
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: D, masa: masaKemas, id: idSheet() })); } catch (e) {}
+      if (semua) paparSemua(); else { sediakan(); paparPanel(); setStatus(); }
+    }
+  };
+  function atributUrus(tab, r) { return r._r ? ' data-tab="' + tab + '" data-r="' + r._r + '"' : ""; }
 
   // ---------- Bina tema & data elemen ----------
   function sediakan() {
@@ -286,6 +309,34 @@
     }).join("") + "</div>";
   }
 
+  function tapis(k) {
+    document.querySelectorAll(".tapis .chip").forEach(function (c) { c.classList.toggle("on", c.dataset.k === k); });
+    document.querySelectorAll("#panel [data-kelas]").forEach(function (it) {
+      it.style.display = !k || it.dataset.kelas.split("|").indexOf(k) >= 0 ? "" : "none";
+    });
+    // sembunyikan folder unit & tahun yang kosong selepas ditapis
+    document.querySelectorAll("#panel .unit").forEach(function (u) {
+      var n = [].filter.call(u.querySelectorAll("[data-kelas]"), function (w) { return w.style.display !== "none"; }).length;
+      u.style.display = n ? "" : "none"; u.querySelector(".n").textContent = n + " hasil";
+    });
+    document.querySelectorAll("#panel .tahun").forEach(function (t) {
+      t.style.display = [].some.call(t.querySelectorAll(".unit"), function (u) { return u.style.display !== "none"; }) ? "" : "none";
+    });
+  }
+  function tahunBaris(r) {
+    var t = [];
+    kelasBaris(r).forEach(function (k) {
+      var b = (D.Kelas || []).filter(function (x) { return v(x, "Kelas") === k; })[0], m = k.match(/^(?:tahun\s*)?(\d)/i);
+      var th = (b && v(b, "Tahun")) || (m ? "Tahun " + m[1] : "Lain-lain");
+      if (t.indexOf(th) < 0) t.push(th);
+    });
+    return t.length === 1 ? t[0] : t.length ? "Gabungan tahun" : "Lain-lain";
+  }
+  function susunSemula(a, b) { // Unit 2 sebelum Unit 10; "Tanpa unit" di hujung
+    var x = /^(Tanpa unit|Gabungan tahun|Lain-lain)$/, p = x.test(a), q = x.test(b);
+    return p !== q ? (p ? 1 : -1) : a.localeCompare(b, "ms", { numeric: true });
+  }
+
   function dokumen(tab, rows, kumpulLajur, ikon) {
     if (!rows.length) return kosong(tab);
     var kump = {}, urutan = [];
@@ -301,10 +352,17 @@
         var isi = '<span class="ic">' + ikon + '</span><span class="tx"><b>' + esc(v(r, "Tajuk")) + "</b>" +
           (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
           (url ? '<span class="go">Buka ↗</span>' : '<span class="go off">Akan datang</span>');
-        return url ? '<a class="item" href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
-                   : '<div class="item">' + isi + "</div>";
+        return url ? '<a class="item"' + atributUrus(tab, r) + ' href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
+                   : '<div class="item"' + atributUrus(tab, r) + ">" + isi + "</div>";
       }).join("") + "</div></div>";
     }).join("");
+  }
+
+  function kadHasil(r) {
+    var g = gambarURL(v(r, "Gambar"));
+    return '<button class="work"' + atributKelas(r) + atributUrus("HasilKerja", r) + ' data-img="' + esc(g) + '" data-cap="' + esc(v(r, "Tajuk") + (v(r, "Penerangan") ? " — " + v(r, "Penerangan") : "")) + '">' +
+      '<div class="ph">' + (g ? '<img src="' + esc(g) + '" alt="' + esc(v(r, "Tajuk")) + '" loading="lazy">' : "🎨") + "</div>" +
+      '<div class="t"><b>' + esc(v(r, "Tajuk")) + "</b><small>" + esc([v(r, "Kelas"), tarikh(v(r, "Tarikh"))].filter(Boolean).join(" · ")) + "</small></div></button>";
   }
 
   var PAPAR = {
@@ -333,7 +391,7 @@
             esc([tarikh(v(r, "Tarikh")), v(r, "Kelas")].filter(Boolean).join(" · ")) + "</small>" +
             (v(r, "Objektif") ? "<small>🎯 " + esc(v(r, "Objektif")) + "</small>" : "") + "</span>" +
             (url ? '<span class="go">Buka ↗</span>' : "");
-          var at = atributKelas(r);
+          var at = atributKelas(r) + atributUrus("RPH", r);
           return url ? '<a class="item rph" ' + at + ' href="' + esc(url) + '" target="_blank" rel="noopener">' + isi + "</a>"
                      : '<div class="item rph"' + at + ">" + isi + "</div>";
         }).join("") + "</div>";
@@ -346,8 +404,8 @@
       var susun = HARI.filter(function (h) { return ikut[h]; }).concat(Object.keys(ikut).filter(function (h) { return HARI.indexOf(h) < 0; }));
       return susun.map(function (h) {
         return '<div class="day' + (h === hariIni ? " today" : "") + '"><h4>' + esc(h) + (h === hariIni ? "<em>HARI INI</em>" : "") + "</h4>" +
-          ikut[h].map(function (r) {
-            return '<div class="slot"><span>' + esc(v(r, "Masa")) + "</span><span><b>" + esc(v(r, "Kelas")) + "</b> · " +
+          ikut[h].slice().sort(function (a, b) { return masaNilai(v(a, "Masa")) - masaNilai(v(b, "Masa")); }).map(function (r) {
+            return '<div class="slot"' + atributUrus("Jadual", r) + '><span>' + esc(v(r, "Masa")) + "</span><span><b>" + esc(v(r, "Kelas")) + "</b> · " +
               esc(v(r, "Subjek")) + (v(r, "Catatan") ? " <small>(" + esc(v(r, "Catatan")) + ")</small>" : "") + "</span></div>";
           }).join("") + "</div>";
       }).join("");
@@ -359,22 +417,32 @@
         var k = v(r, "Kelas");
         var senarai = murid.filter(function (m) { return v(m, "Kelas") === k; });
         var sub = [v(r, "Tahun"), v(r, "Guru Kelas") ? "Guru Kelas: " + v(r, "Guru Kelas") : "", v(r, "Catatan")].filter(Boolean).join(" · ");
-        return '<details class="cls"><summary>🏫 <span>' + esc(k) + (sub ? '<br><small style="font-weight:400;color:var(--muted)">' + esc(sub) + "</small>" : "") +
+        return '<details class="cls"' + atributUrus("Kelas", r) + ' data-kunci="kelas|' + esc(k) + '"' + (bukaan["kelas|" + k] ? " open" : "") + '><summary>🏫 <span>' + esc(k) + (sub ? '<br><small style="font-weight:400;color:var(--muted)">' + esc(sub) + "</small>" : "") +
           '</span><span class="n">' + senarai.length + " murid</span></summary>" +
-          (senarai.length ? "<ol>" + senarai.map(function (m) { return "<li>" + esc(v(m, "Nama Murid")) + "</li>"; }).join("") + "</ol>"
-                          : '<div class="empty" style="padding:6px 10px 16px">Tiada murid. Tambah dalam tab <b>Murid</b>.</div>') +
+          (senarai.length ? "<ol>" + senarai.map(function (m) { return "<li" + atributUrus("Murid", m) + ">" + esc(v(m, "Nama Murid")) + "</li>"; }).join("") + "</ol>"
+                          : '<div class="empty" style="padding:6px 10px 16px">Belum ada senarai murid.</div>') +
           "</details>";
       }).join("");
     },
     hasil: function () {
       var rows = (D.HasilKerja || []).slice().sort(function (a, b) { return tarikhNilai(v(b, "Tarikh")) - tarikhNilai(v(a, "Tarikh")); });
       if (!rows.length) return kosong("HasilKerja");
-      return cipKelas(rows) + '<div class="gallery">' + rows.map(function (r) {
-        var g = gambarURL(v(r, "Gambar"));
-        return '<button class="work"' + atributKelas(r) + ' data-img="' + esc(g) + '" data-cap="' + esc(v(r, "Tajuk") + (v(r, "Penerangan") ? " — " + v(r, "Penerangan") : "")) + '">' +
-          '<div class="ph">' + (g ? '<img src="' + esc(g) + '" alt="' + esc(v(r, "Tajuk")) + '" loading="lazy">' : "🎨") + "</div>" +
-          '<div class="t"><b>' + esc(v(r, "Tajuk")) + "</b><small>" + esc([v(r, "Kelas"), tarikh(v(r, "Tarikh"))].filter(Boolean).join(" · ")) + "</small></div></button>";
-      }).join("") + "</div>";
+      var ikut = {}, pertama = true;
+      rows.forEach(function (r) {
+        var t = tahunBaris(r), u = v(r, "Unit") || "Tanpa unit";
+        if (!ikut[t]) ikut[t] = {};
+        if (!ikut[t][u]) ikut[t][u] = [];
+        ikut[t][u].push(r);
+      });
+      return cipKelas(rows) + Object.keys(ikut).sort(susunSemula).map(function (t) {
+        return '<div class="tahun"><div class="group-title">' + esc(t) + "</div>" + Object.keys(ikut[t]).sort(susunSemula).map(function (u) {
+          var kunci = "unit|" + t + "|" + u, buka = kunci in bukaan ? bukaan[kunci] : pertama;
+          pertama = false;
+          return '<details class="cls unit" data-kunci="' + esc(kunci) + '" data-unit="' + esc(u === "Tanpa unit" ? "" : u) + '"' + (buka ? " open" : "") + ">" +
+            "<summary>📁 <span>" + esc(u) + '</span><span class="n">' + ikut[t][u].length + ' hasil</span></summary><div class="gallery">' +
+            ikut[t][u].map(kadHasil).join("") + "</div></details>";
+        }).join("") + "</div>";
+      }).join("");
     }
   };
 
@@ -384,6 +452,9 @@
     $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
       "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" +
       (T.notis ? '<p class="contoh">' + nl(T.notis) + "</p>" : "") + PAPAR[e.kod]();
+    if (window.PDP.hias) window.PDP.hias(e.kod);
+    var k = pilihan[e.kod];
+    if (k) { if ([].some.call(document.querySelectorAll(".tapis .chip"), function (c) { return c.dataset.k === k; })) tapis(k); else pilihan[e.kod] = ""; }
   }
 
   function paparFooter() {
@@ -452,6 +523,7 @@
     $("#prev").onclick = function () { setAktif(aktif - 1, true); };
     $("#next").onclick = function () { setAktif(aktif + 1, true); };
     document.addEventListener("keydown", function (ev) {
+      if (document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
       if (ev.key === "ArrowLeft") setAktif(aktif - 1, true);
       if (ev.key === "ArrowRight") setAktif(aktif + 1, true);
       if (ev.key === "Escape") { tutupMenu(); $("#lightbox").hidden = true; }
@@ -463,17 +535,15 @@
     // panel: tapisan kelas & galeri
     $("#panel").addEventListener("click", function (ev) {
       var chip = ev.target.closest(".tapis .chip");
-      if (chip) {
-        document.querySelectorAll(".tapis .chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
-        document.querySelectorAll("#panel [data-kelas]").forEach(function (it) {
-          it.style.display = !chip.dataset.k || it.dataset.kelas.split("|").indexOf(chip.dataset.k) >= 0 ? "" : "none";
-        });
-      }
+      if (chip) { pilihan[ELEMEN[aktif].kod] = chip.dataset.k; tapis(chip.dataset.k); }
       var w = ev.target.closest(".work");
       if (w && w.dataset.img) {
         var lb = $("#lightbox"); lb.querySelector("img").src = w.dataset.img; lb.querySelector("p").textContent = w.dataset.cap; lb.hidden = false;
       }
     });
+    $("#panel").addEventListener("toggle", function (ev) {
+      if (ev.target.dataset && ev.target.dataset.kunci) bukaan[ev.target.dataset.kunci] = ev.target.open;
+    }, true);
     $("#lightbox").onclick = function () { this.hidden = true; };
     window.addEventListener("hashchange", function () {
       ELEMEN.forEach(function (e, i) { if (e.kod === location.hash.slice(1) && i !== aktif) setAktif(i, true); });

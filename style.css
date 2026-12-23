@@ -205,7 +205,7 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .work { border-radius: 18px; overflow: hidden; cursor: zoom-in; text-align: left; padding: 0;
   background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
 .work .ph { aspect-ratio: 4/3; background: color-mix(in srgb, var(--c2) 12%, #fff); display: grid; place-items: center; font-size: 40px; }
-.work img { width: 100%; height: 100%; object-fit: cover; }
+.work img { font-size: 12px; width: 100%; height: 100%; object-fit: cover; }
 .work div.t { padding: 10px 12px 12px; }
 .work b { display: block; font-size: 14px; font-weight: 600; } .work small { color: var(--muted); font-size: 12px; }
 
@@ -254,3 +254,44 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Mod Guru ---------- */
+.unit .gallery { padding: 2px 12px 12px; }
+.bar-guru { margin: 0 2px 14px; }
+.btn-guru { display: inline-block; padding: 11px 18px; border-radius: 99px; font-size: 14.5px; font-weight: 650; cursor: pointer; user-select: none;
+  background: var(--c2); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px color-mix(in srgb, var(--c2) 30%, transparent); }
+.btn-guru.kecil { margin: 0 12px 14px; padding: 9px 15px; font-size: 13.5px; background: rgba(255,255,255,.85); color: var(--deep); box-shadow: 0 0 0 1px var(--line); }
+.alat { display: inline-flex; gap: 6px; flex: none; }
+.ikon-guru { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; cursor: pointer; user-select: none;
+  background: rgba(255,255,255,.92); box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(20,30,80,.12); }
+.btn-guru:focus-visible, .ikon-guru:focus-visible { outline: 3px solid color-mix(in srgb, var(--c2) 55%, #fff); outline-offset: 2px; }
+.work { position: relative; }
+.work .alat { position: absolute; top: 8px; right: 8px; }
+.guru-on .item { flex-wrap: wrap; } .guru-on .item .tx { flex-basis: 55%; } .guru-on .item .alat { margin-left: auto; }
+.guru-on .slot { grid-template-columns: 100px 1fr auto; align-items: center; }
+.guru-on details.cls li { padding-right: 90px; position: relative; min-height: 44px; }
+.guru-on details.cls li .alat { position: absolute; right: 0; top: 0; }
+.borang { width: min(100% - 24px, 520px); max-height: min(88dvh, 760px); overflow: auto; border: 1px solid rgba(255,255,255,.9); border-radius: 28px; padding: 22px 20px 0;
+  color: var(--ink); background: rgba(248,248,251,.94); box-shadow: 0 30px 80px rgba(20,30,80,.28); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); }
+.borang::backdrop { background: rgba(0,0,0,.28); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.borang h3 { margin: 0 0 14px; font-size: 21px; font-weight: 700; letter-spacing: -.3px; }
+.borang p { line-height: 1.5; margin: 0 0 14px; }
+.medan { display: block; margin: 0 0 15px; padding: 0; border: 0; min-width: 0; }
+.medan > span, .medan legend { display: block; padding: 0; margin: 0 0 6px; font-size: 13.5px; font-weight: 650; }
+.medan small { display: block; margin-top: 6px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.medan input:not([type=checkbox]), .medan select, .medan textarea { width: 100%; font: inherit; font-size: 16px; color: inherit; padding: 12px 13px; border-radius: 14px;
+  border: 1px solid rgba(0,0,0,.14); background: #fff; }
+.medan textarea { resize: vertical; }
+.medan :focus-visible { outline: 3px solid color-mix(in srgb, var(--c2) 45%, #fff); outline-offset: 1px; }
+.medan .chips { margin: 0; }
+.pil { cursor: pointer; background: #fff; border-color: rgba(0,0,0,.14); padding: 9px 14px; }
+.pil input { position: absolute; opacity: 0; pointer-events: none; }
+.pil:has(:checked) { background: var(--c2); color: #fff; border-color: transparent; }
+.pil:has(:focus-visible) { outline: 3px solid color-mix(in srgb, var(--c2) 45%, #fff); }
+.pra { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
+.ralat { color: #b3141d; font-weight: 600; }
+.kaki { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin: 0 -20px; padding: 10px 20px 18px; background: rgba(248,248,251,.96); }
+.kaki .btn { margin: 0; } .kaki .btn:disabled { opacity: .6; } .btn.bahaya { background: #c81e2a; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); z-index: 70; padding: 12px 20px; border-radius: 99px;
+  font-weight: 600; font-size: 14.5px; color: #fff; background: rgba(29,29,31,.92); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: calc(100% - 32px); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
