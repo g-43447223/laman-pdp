@@ -189,6 +189,7 @@
     data: function () { return D; },
     kod: function () { return ELEMEN[aktif].kod; },
     kelasDipilih: function () { return pilihan[ELEMEN[aktif].kod] || ""; },
+    kelasBaris: kelasBaris, tarikh: tarikh, tetapan: function (k) { return T[k] || ""; },
     papar: function () { paparPanel(); },
     status: setStatus,
     guna: function (data, semua) {

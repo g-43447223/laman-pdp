@@ -18,9 +18,9 @@
       { n: "Masa", l: "Masa", w: 1, p: "7:30 - 8:30" }, KELAS, { n: "Subjek", l: "Subjek", w: 1, lalai: "Pendidikan Islam" }, { n: "Catatan", l: "Catatan" }] },
     Kelas: { nama: "Kelas", m: [{ n: "Kelas", l: "Nama kelas", w: 1, p: "4 Bestari" }, { n: "Tahun", l: "Tahun", j: "tahun", w: 1 }, { n: "Guru Kelas", l: "Guru kelas" }, { n: "Catatan", l: "Catatan" }] },
     Murid: { nama: "Murid", m: [{ n: "Kelas", l: "Kelas", j: "satuKelas", w: 1 }, { n: "Nama Murid", l: "Nama murid", w: 1, banyak: 1 }] },
-    HasilKerja: { nama: "Hasil kerja", m: [KELAS, { n: "Unit", l: "Unit", w: 1, j: "cadang", p: "Unit 1: Al-Quran" }, { n: "Tajuk", l: "Tajuk", w: 1 },
+    HasilKerja: { nama: "Hasil kerja", m: [KELAS, { n: "Bidang", l: "Bidang PBD", j: "pilih", o: window.PBD.bidang, w: 1 }, { n: "Unit", l: "Unit", w: 1, j: "cadang", p: "Unit 1: Al-Quran" }, { n: "Tajuk", l: "Tajuk", w: 1 },
       { n: "Tarikh", l: "Tarikh", j: "date", w: 1 }, { n: "Gambar", l: "Gambar", j: "gambar" }, { n: "Penerangan", l: "Penerangan", j: "panjang" }] },
-    Pentaksiran: { nama: "Pentaksiran", m: [KELAS, { n: "Tajuk", l: "Tajuk", w: 1 }, { n: "Jenis", l: "Jenis", j: "cadang", p: "Instrumen" }, PAUTAN, { n: "Catatan", l: "Catatan" }] }
+    Pentaksiran: { nama: "Dokumen", m: [KELAS, { n: "Tajuk", l: "Tajuk", w: 1 }, { n: "Jenis", l: "Jenis", j: "cadang", p: "Instrumen" }, PAUTAN, { n: "Catatan", l: "Catatan" }] }
   };
   var PROFIL = [{ n: "nama_guru", l: "Nama guru", w: 1 }, { n: "gambar_guru", l: "Gambar guru", j: "gambar" }, { n: "jawatan", l: "Jawatan" }, { n: "mata_pelajaran", l: "Mata pelajaran" },
     { n: "kelulusan", l: "Kelulusan" }, { n: "pengalaman", l: "Pengalaman" }, { n: "sesi", l: "Sesi" }, { n: "emel", l: "E-mel" }, { n: "kata_aluan", l: "Kata aluan", j: "panjang" },
@@ -43,12 +43,12 @@
   }
   function muat() {
     P.status("Memuat data terkini…");
-    return hantar({ aksi: "semua" }).then(function (r) { P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
+    return hantar({ aksi: "semua" }).then(function (r) { window.PBD.set(r.pbd); P.guna(r.data, true); }, function (e) { P.status("⚠️ " + e.message); beritahu(e.message); });
   }
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    P.muat = null; P.hias = null; butangMenu(); P.papar();
+    window.PBD.set(null); P.muat = null; P.hias = null; butangMenu(); P.papar();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -157,22 +157,25 @@
     }, Promise.resolve()).then(function () { lapor("Menyimpan…"); return hasil; });
   }
   function op() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
-  function selesai(r, semua, teks) { P.guna(r.data, semua); beritahu(teks); }
+  function selesai(r, semua, teks) {
+    if (r.pbd) window.PBD.set(r.pbd);
+    P.guna(Object.assign({}, P.data(), r.data || {}), semua); beritahu(teks);
+  }
 
   // ---------- Tambah / edit / padam ----------
   function borang(tab, baris, awal) {
     var b = BORANG[tab], baru = !baris, id = op(), siap = {};
     buka((baru ? "Tambah " : "Edit ") + b.nama.toLowerCase().replace(/^(dskp|rpt|rph)$/, function (x) { return x.toUpperCase(); }), b.m.map(function (m) {
       return medan(m, baru ? (awal && awal[m.n]) || m.lalai || "" : v(baris, m.n), tab, baru);
-    }).join(""), "Simpan", function (f, lapor) {
-      var data = bacaBorang(f, b.m);
+    }).join("") + (baru && tab === "HasilKerja" ? window.PBD.medanMurid() : ""), "Simpan", function (f, lapor) {
+      var data = bacaBorang(f, b.m), nilai = baru && tab === "HasilKerja" ? window.PBD.bacaMurid(f) : undefined;
       return (tab === "HasilKerja" ? muatNaik(f, "Gambar", lapor, siap) : Promise.resolve([])).then(function (g) {
         if (!baru) { if (g.length) data.Gambar = g[0]; return hantar({ aksi: "ubah", op: id, tab: tab, r: baris._r, asal: baris, data: data }); }
         var senarai = [data];
         if (tab === "Murid") senarai = data["Nama Murid"].split(/\n/).map(function (x) { return x.replace(/^\s*\d+[.)]\s*/, "").trim(); }).filter(Boolean)
           .map(function (x) { return { Kelas: data.Kelas, "Nama Murid": x }; });
         if (g.length) senarai = g.map(function (x) { return Object.assign({}, data, { Gambar: x }); });
-        return hantar({ aksi: "tambah", op: id, tab: tab, senarai: senarai });
+        return hantar({ aksi: "tambah", op: id, tab: tab, senarai: senarai, nilai: nilai });
       }).then(function (r) { selesai(r, false, baru ? "Sudah ditambah" : "Sudah disimpan"); });
     });
   }
@@ -228,9 +231,15 @@
     // salinan terapung: sentiasa kelihatan walaupun panel berada di bawah skrin
     terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false;
 
+    if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
+    if (kod === "kelas") panel.querySelectorAll('li[data-tab="Murid"]').forEach(function (li) {
+      var m = cari("Murid", li.dataset.r); if (!m || !v(m, "ID")) return;
+      li.insertBefore(butang("📊", "Profil PBD murid", "pbd-ikon", function () { window.PBD.murid(v(m, "ID")); }), li.firstChild);
+    });
     panel.querySelectorAll("[data-r]").forEach(function (el) {
       var tb = el.dataset.tab, r = cari(tb, el.dataset.r); if (!r) return;
       var a = document.createElement("span"); a.className = "alat";
+      if (tb === "HasilKerja" && v(r, "ID")) a.appendChild(butang("📊 " + (window.PBD.bilTugasan(v(r, "ID")) || ""), "Nilai murid", "ikon-guru lebar", function () { window.PBD.nilaiTugasan(r); }));
       a.appendChild(butang("✏️", "Edit", "ikon-guru", function () { borang(tb, r); }));
       a.appendChild(butang("🗑️", "Padam", "ikon-guru", function () { padam(tb, r); }));
       (el.tagName === "DETAILS" ? el.querySelector("summary") : el).appendChild(a);
@@ -246,6 +255,8 @@
       }));
     });
   }
+
+  window.PBD.sambung({ hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu });
 
   // ---------- Masuk ----------
   var bm = document.createElement("button"); bm.className = "btn wide ghost";
