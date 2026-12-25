@@ -424,3 +424,6 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 @media print { #cetak .mod-dok table { width: 99.6%; } #cetak .mod-dok h4 { margin: 10px 0 3px; font-size: 11pt; break-after: avoid; } #cetak .mod-dok ul { list-style: disc; padding-left: 18px; } #cetak .mod-dok .bhg { margin-top: 12px; } #cetak .mod-dok .soal { margin-top: 5px; } #cetak .mod-dok .ins-t { margin: 4px 0 8px; } #cetak .khat { margin: 6px 0; } #cetak .khat td { height: 74px; vertical-align: middle; } #cetak .ar.besar { font-size: 18pt; line-height: 1.6; } #cetak .pudar { color: #aaa; print-color-adjust: exact; } }
 .slaid ol .ar { font-size: 1.1em; line-height: 1.55; } .slaid ul .ar.besar { font-size: 1.05em; line-height: 1.3; }
 @media print { #cetak .soal:has(.bhg) { break-after: avoid; } }
+.semakan { margin: 4px 0 18px; } .semakan .mod-kad { background: rgba(255,247,224,.82); border-color: rgba(214,158,46,.35); } .semakan .mod-kad p { overflow-wrap: anywhere; }
+.rpt-selari { display: block; margin-top: 18px; } .rpt-skrol { overflow-x: auto; } .rpt-t { min-width: 520px; } .rpt-t td { vertical-align: top; } .rpt-t small { display: block; opacity: .72; }
+.rpt-isi { padding: 4px 12px 14px; }

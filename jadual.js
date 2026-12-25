@@ -7,7 +7,7 @@
   "use strict";
   var P = window.PDP, esc = P.esc, v = P.v, U = null;
   var PUSTAKA = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js", SIDIK = "sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM";
-  var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"], SUBJEK = ["Pendidikan Islam", "Al-Quran", "Tasmik", "Jawi"];
+  var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"], SUBJEK = ["Pendidikan Islam", "Al-Quran", "Ulum Syariah", "Tasmik", "Jawi"];
   var POLA = [["ISNIN", "ISN", "MONDAY", "MON"], ["SELASA", "SEL", "TUESDAY", "TUE"], ["RABU", "RAB", "WEDNESDAY", "WED"], ["KHAMIS", "KHA", "KHM", "THURSDAY", "THU"], ["JUMAAT", "JUM", "JMT", "FRIDAY", "FRI"]];
 
   // ---------- Pembaca teks ----------
@@ -126,12 +126,14 @@
     return o;
   }
   function subjekApa(s) {
-    if (/TASMI|KHATAM/i.test(s)) return "Tasmik"; if (/JAWI/i.test(s)) return "Jawi"; if (/QURAN/i.test(s)) return "Al-Quran";
+    if (/TA[S5]M[I1l]|KHATAM/i.test(s)) return "Tasmik"; if (/\b[JI]?[A4]W[I1l!|]\b|J[A4]W/i.test(s)) return "Jawi"; if (/[QO0]UR.?[A4]?N/i.test(s)) return "Al-Quran"; if (/ULUM|SYARIAH/i.test(s)) return "Ulum Syariah";
     if (/ISLAM|\bP\.?\s?[I1l]\.?\b|\bPAI\b|\bP\.?\s?ISL/i.test(s)) return "Pendidikan Islam";
     return s.replace(/[^A-Za-zÀ-ÿ0-9 .()&/-]/g, "").trim();
   }
   function uraiSel(teks) { // "P. Islam\n4 Gemilang" -> kelas dan subjek
-    var kelas = "", lain = [];
+    var kelas = "", lain = [], masa = null;
+    // masa yang ditulis di dalam petak bukan nama subjek
+    teks = teks.replace(/(?:^|[^\d.:])(\d{1,2})[.:]?([0-5]\d)\s*(?:-|–|—)\s*(\d{1,2})[.:]?([0-5]\d)(?!\d)/g, function (x, a, b, c, d) { var j = function (h, m) { h = +h; return (h < 7 ? h + 12 : h) * 60 + +m; }, s = j(a, b), e = j(c, d); if (+a < 24 && +c < 24 && e > s && e - s <= 180) masa = [s, e]; return " "; });
     teks.split("\n").map(function (x) { return x.replace(/[|_~*"“”\[\]{}]/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean).forEach(function (b) {
       var m = !kelas && (b.match(/(?:^|\s)([1-6])\s*[-.]?\s*([A-Za-z][A-Za-z0-9'’-]*(?: [A-Za-z][A-Za-z'’-]+)*)\s*$/) || b.match(/^([1-6])\s*[-.]?\s*([A-Za-z][A-Za-z0-9'’-]*)/));
       if (!m && !kelas) { var z = b.match(/^([SsGb&A])\s+([A-Z][A-Za-z]{3,})$/); if (z) m = [z[0], { S: 5, s: 5, G: 6, b: 6, "&": 6, A: 4 }[z[1]], z[2]]; }
@@ -141,7 +143,7 @@
       }
       if (b) lain.push(b);
     });
-    return { kelas: kelas, subjek: subjekApa(lain.join(" ")) };
+    return { kelas: kelas, subjek: subjekApa(lain.join(" ")), masa: masa };
   }
   function samakan(rs, kenal) { // betulkan ejaan kelas yang hampir sama
     var bil = {}; rs.forEach(function (r) { if (r.kelas) bil[r.kelas] = (bil[r.kelas] || 0) + 1; });
@@ -241,13 +243,13 @@
             return o2.kelas ? o2 : SUBJEK.indexOf(o1.subjek) >= 0 ? o1 : o;
           });
         }).then(function (o) {
-          s.kelas = o.kelas; s.subjek = o.subjek;
+          s.kelas = o.kelas; s.subjek = o.subjek; if (o.masa) { s.s = o.masa[0]; s.e = o.masa[1]; }
         });
       }, Promise.resolve()).then(function () { return sel; });
     }).then(function (sel) {
-      var rs = sel.filter(function (s) { return s.kelas || SUBJEK.indexOf(s.subjek) >= 0; }).map(function (s) { return { hari: s.hari, s: s.s, e: s.e, kelas: s.kelas, subjek: s.subjek || "Pendidikan Islam", ragu: s.ragu, tiada: !s.kelas }; });
+      var rs = sel.filter(function (s) { return s.kelas || SUBJEK.indexOf(s.subjek) >= 0; }).map(function (s) { return { hari: s.hari, s: s.s, e: s.e, kelas: s.kelas, subjek: SUBJEK.indexOf(s.subjek) >= 0 ? s.subjek : "Pendidikan Islam", teks: SUBJEK.indexOf(s.subjek) >= 0 ? "" : s.subjek || "kosong", ragu: s.ragu, tiada: !s.kelas }; });
       samakan(rs, kelasAda()); rs.sort(function (a, b) { return a.hari - b.hari || a.s - b.s; });
-      return rs.reduce(function (o, r) { var l = o[o.length - 1]; if (l && r.kelas && l.hari === r.hari && l.kelas === r.kelas && l.subjek === r.subjek && l.e === r.s) { l.e = r.e; l.ragu = l.ragu || r.ragu; } else o.push(r); return o; }, []);
+      return rs.reduce(function (o, r) { var l = o[o.length - 1]; if (l && r.kelas && l.hari === r.hari && l.kelas === r.kelas && l.subjek === r.subjek && !l.teks && !r.teks && l.e === r.s) { l.e = r.e; l.ragu = l.ragu || r.ragu; } else o.push(r); return o; }, []);
     });
   }
   function kelasAda() { return (P.data().Kelas || []).map(function (k) { return v(k, "Kelas"); }).filter(Boolean); }
@@ -296,12 +298,17 @@
       [].forEach.call(f.querySelectorAll(".jg-baris"), function (b) { var k = b.querySelector('[data-n="kelas"]').value.trim(); if (b.querySelector('[data-n="guna"]').checked && /^[1-6]/.test(k) && ada.indexOf(k.toLowerCase()) < 0) { ada.push(k.toLowerCase()); o.push(k); } });
       return o;
     }
-    function kemas() { var b = baharu(f); f.querySelector(".jg-baharu").textContent = b.length ? "Kelas baharu akan ditambah ke tab Kelas: " + b.join(", ") + "." : ""; }
+    function kemas() {
+      var b = baharu(f), rs = [].map.call(f.querySelectorAll(".jg-baris"), function (x) { var g = function (n) { return x.querySelector('[data-n="' + n + '"]'); }; return { ya: g("guna").checked, h: g("hari").value, s: g("subjek").value }; }), ya = rs.filter(function (r) { return r.ya; });
+      var tiada = HARI.filter(function (h) { return !ya.some(function (r) { return r.h === h; }); }), abai = rs.length - ya.length, a = [];
+      if (abai) a.push("⚠️ " + abai + " baris tidak bertanda dan tidak akan disimpan."); if (tiada.length) a.push("⚠️ Tiada kelas pada " + tiada.join(", ") + "."); if (!ya.some(function (r) { return r.s === "Jawi"; })) a.push("⚠️ Tiada waktu Jawi.");
+      if (b.length) a.push("Kelas baharu akan ditambah ke tab Kelas: " + b.join(", ") + "."); f.querySelector(".jg-baharu").innerHTML = a.map(esc).join("<br>");
+    }
     function tambah(r) {
       var b = document.createElement("div"), sj = SUBJEK.indexOf(r.subjek) < 0 && r.subjek ? SUBJEK.concat(r.subjek) : SUBJEK; b.className = "jg-baris" + (r.ragu ? " ragu" : "") + (r.tiada ? " tiada" : "");
-      b.innerHTML = '<input type="checkbox" data-n="guna" aria-label="Guna baris ini"' + (SUBJEK.indexOf(r.subjek) >= 0 ? " checked" : "") + '><div><div class="jg-dua"><select data-n="hari" aria-label="Hari">' + HARI.map(function (h, i) { return "<option" + (i === r.hari ? " selected" : "") + ">" + h + "</option>"; }).join("") +
+      b.innerHTML = '<input type="checkbox" data-n="guna" aria-label="Guna baris ini"' + (r.teks && !/isl|agama|\bp\.?a?i\b|kosong/i.test(r.teks) ? "" : " checked") + '><div><div class="jg-dua"><select data-n="hari" aria-label="Hari">' + HARI.map(function (h, i) { return "<option" + (i === r.hari ? " selected" : "") + ">" + h + "</option>"; }).join("") +
         '</select><input data-n="kelas" list="jg-kelas" aria-label="Kelas" placeholder="Kelas" value="' + esc(r.kelas) + '"></div><div class="jg-dua"><span class="jg-masa"><input type="time" data-n="mula" aria-label="Mula" value="' + jam(r.s) + '"><input type="time" data-n="tamat" aria-label="Tamat" value="' + jam(r.e) + '"></span><select data-n="subjek" aria-label="Subjek">' +
-        sj.map(function (x) { return "<option" + (x === r.subjek ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></div>" + (r.ragu ? '<small class="jg-ragu">⚠️ Masa kurang jelas dalam gambar. Sila semak.</small>' : "") + (r.tiada ? '<small class="jg-ragu">⚠️ Nama kelas tidak terbaca. Sila isi.</small>' : "") + "</div>";
+        sj.map(function (x) { return "<option" + (x === r.subjek ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></div>" + (r.ragu ? '<small class="jg-ragu">⚠️ Masa kurang jelas dalam gambar. Sila semak.</small>' : "") + (r.teks ? '<small class="jg-ragu">⚠️ Subjek tidak dikenali' + (r.teks === "kosong" ? "" : ' ("' + esc(r.teks) + '")') + '. Pilih subjek dan tandakan baris ini jika ia kelas anda.</small>' : "") + (r.tiada ? '<small class="jg-ragu">⚠️ Nama kelas tidak terbaca. Sila isi.</small>' : "") + "</div>";
       sn.appendChild(b); return b;
     }
     rs.forEach(tambah); kemas(); f.addEventListener("input", kemas);

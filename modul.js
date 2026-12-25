@@ -71,9 +71,21 @@
       h.push({ t: "Tulis nombor 1 hingga 4 mengikut susunan ayat yang betul." + c.map(function (z) { return "<br>( &nbsp; &nbsp; ) " + arab(a[z]); }).join(""), a: "Dari atas ke bawah: " + c.map(function (z) { return z - m + 1; }).join(", ") }); }
     return h;
   }
+  // Mad Tahun 5 dan tema Jawi bertukar ikut minggu dalam RPH. f = 0: semua (modul satu topik)
+  function fokus(t, k, f) { return t !== "5" || k !== "1.6" || f < 19 || f > 41 ? -1 : f < 24 ? 0 : f < 29 ? 1 : f < 33 || f === 41 ? 2 : f < 37 ? 3 : 4; }
+  function hukum(t, k, f) { var d = B.tajwid[t + "-" + k], i = fokus(t, k, f || 0); return d && i >= 0 ? [d[i]] : d; }
+  var TEMA = { "5": [[0, 3, 5], [1, 2, 4]], "6": [[0, 2], [1, 3, 4]] };
+  function tema(t, k, f) { var a = B.tema[t + "-" + k], x; if (!a) return null; x = TEMA[t][f < 41 && f > (t === "5" ? 12 : 13) ? 1 : 0]; return a[x[f % x.length]]; }
+  function namaKini(t, k, f) { var x = f && tema(t, k, f), i = fokus(t, k, f || 0); return x ? "Teks Jawi: " + x[0] : i >= 0 ? "Tajwid: " + B.tajwid[t + "-" + k][i][0] : nama(t, k); } // tajuk minggu itu, bukan senarai semua tema
+  function soalMad(d, i, R) { // soalan tertumpu pada mad minggu itu
+    var keliru = [/^$/, /[آ]|أُو|إِي/, /ًا|اً/, /يِّي/, /^$/][i], lain = d.reduce(function (a, g, j) { return j === i ? a : a.concat(g[1].filter(function (c) { return !keliru.test(c[0]); })); }, []);
+    var h = R.k(d[i][1]).slice(0, 3).map(function (c) { return pilih("Yang manakah contoh <b>" + esc(d[i][0]) + "</b>?", arab(c[0], 1), R.k(lain).slice(0, 2).map(function (z) { return arab(z[0], 1); }), R); });
+    return h.concat([i, R.n(i + 1)].map(function (j) { var c = R.k(d[j][1])[0]; return pilih("Apakah hukum tajwid bagi " + arab(c[0], 1) + (c[2] ? " (" + esc(c[2]) + ")" : "") + " ?", esc(d[j][0]), R.k(d.filter(function (g) { return g !== d[j]; })).slice(0, 2).map(function (g) { return esc(g[0]); }), R); })).filter(function (q, n, a) { return a.findIndex(function (z) { return z.t === q.t && z.p.slice().sort().join() === q.p.slice().sort().join(); }) === n; });
+  }
   function soalTajwid(t, k, R, f) {
     var d = B.tajwid[t + "-" + k], h = [], x = topik(t, k), s = x.s[f % 3], surah = [105, 106, 107, 108, 109, 110, 111, 112, 113, 114][f % 10];
     if (!d) R.k(WAKAF).slice(0, 4).forEach(function (w) { h.push(pilih("Apakah maksud tanda wakaf " + arab(w[0], 1) + " ?", w[1], R.k(WAKAF.filter(function (z) { return z !== w; })).slice(0, 2).map(function (z) { return z[1]; }), R)); });
+    else if (fokus(t, k, f) >= 0) h = soalMad(d, fokus(t, k, f), R);
     else R.k(d.reduce(function (a, g) { return a.concat(R.k(g[1]).slice(0, 3).map(function (c) { return [g[0], c]; })); }, [])).slice(0, 5).forEach(function (c) {
       var lain = d.map(function (g) { return g[0]; }).filter(function (g) { return g !== c[0]; });
       if (lain.length < 2) lain = lain.concat(d.length < 3 && /^Qalq/.test(c[0]) ? ["Izhar syafawi"] : ["Mad iwad"]);
@@ -84,12 +96,12 @@
     return h;
   }
   function soalJawi(t, k, R, f) {
-    var d = B.jawi[t + "-" + k], tm = B.tema[t + "-" + k], kh = B.khat[t + "-" + k], h = [], w;
+    var d = B.jawi[t + "-" + k], tm = tema(t, k, f), kh = B.khat[t + "-" + k], h = [], w;
     if (kh) {
       var m = f % 4, c = [kh[m], kh[4 + m], kh[8 + m]].filter(Boolean);
       return [{ t: "Tekap tulisan kelabu, kemudian tulis semula mengikut kaedah khat " + (t === "5" ? "Nasakh" : "Rik'ah") + "." + c.map(function (z) { return '<table class="khat"><tr><td align="center"><span class="k' + t + ' pudar" dir="rtl">' + esc(z) + '</span></td><td width="60%">&nbsp;</td></tr></table>'; }).join(""), a: "Semak bentuk huruf, sambungan, saiz dan kekemasan." }];
     }
-    if (tm) { var x = tm[f % tm.length]; w = R.k(x[1]);
+    if (tm) { var x = tm; w = R.k(x[1]);
       h.push({ t: "Baca petikan bertema <b>" + esc(x[0]) + "</b> ini.<br><span class=\"petikan\">" + x[2].map(function (z) { return arab(z, 1); }).join("<br>") + "</span>", a: esc(x[3]) });
       x[4].forEach(function (q) { h.push({ t: esc(q[0]), a: br(q[1]), g: 1 }); });
     } else w = R.k(d);
@@ -100,16 +112,17 @@
     return h;
   }
   function bankSP(t, awalan) { return Object.keys(T[t].sp).filter(function (c) { return awalan.indexOf(c[0]) >= 0; }).reduce(function (a, c) { return a.concat(T[t].sp[c].s.filter(function (s) { return s.j !== ">"; })); }, []); }
-  function kerja(t, f) { // semua bahagian latihan bagi satu minggu
-    var R = acak(t + "/" + f), ks = B.minggu[t][f - 1], sks = unik(ks.map(sk)), g = [], lalu = String(+t - 1);
+  function kerja(t, f, khas) { // semua bahagian latihan bagi satu minggu; khas: standard yang diajar kepada satu kelas sahaja
+    var R = acak(t + "/" + f), ks = khas || B.minggu[t][f - 1], dom = khas ? unik(khas.map(function (c) { return c[0]; })).join("") : "1234567", sks = unik(ks.map(sk)), g = [], lalu = String(+t - 1);
     if (f === 1 || f > 40) {
-      var q = f === 1 ? (t === "4" ? MULA4.split("\n").map(soalan) : R.k(bankSP(lalu, "23456")).slice(0, 10)) : R.k(bankSP(t, f === 41 ? "1234" : "3456")).slice(0, 12);
-      g.push([f === 1 ? "Saringan awal tahun" : "Ulang kaji", q.map(function (s) { return daripada(s, R); })]);
-      g.push(["Al-Quran", soalSurah(f === 1 ? 114 - (+t - 4) : { 4: 101, 5: 95, 6: 93 }[t], R, 1)]);
+      var q = f === 1 ? (t === "4" ? MULA4.split("\n").map(soalan) : R.k(bankSP(lalu, "23456")).slice(0, 10)) : R.k(bankSP(t, khas ? dom : f === 41 ? "1234" : "3456")).slice(0, 12);
+      if (q.length) g.push([f === 1 ? "Saringan awal tahun" : "Ulang kaji", q.map(function (s) { return daripada(s, R); })]);
+      if (f > 40 && khas && dom.indexOf("7") >= 0) sks.filter(function (k) { return k[0] === "7"; }).forEach(function (k) { g.push([namaKini(t, k, f), soalJawi(t, k, R, f)]); });
+      if (f === 1 || dom.indexOf("1") >= 0) g.push(["Al-Quran", soalSurah(f === 1 ? 114 - (+t - 4) : { 4: 101, 5: 95, 6: 93 }[t], R, 1)]);
       return g;
     }
     sks.forEach(function (k) {
-      var nm = nama(t, k), x = topik(t, k), h;
+      var nm = namaKini(t, k, f), x = topik(t, k), h;
       if (x.j === "k") {
         h = ks.filter(function (c) { return sk(c) === k; }).reduce(function (a, c) { return a.concat(T[t].sp[c].s); }, []).map(function (s) { return daripada(s, R); });
         var kb = x.s[3 + f % 3]; if (k[0] !== "1") h.push({ t: "<b>Cabaran:</b> " + br(kb[0]), a: br(kb[1]), g: 3 });
@@ -130,18 +143,18 @@
   }
   function jumlah(g) { return g.reduce(function (a, b) { return a + b[1].length; }, 0); }
   function log() { return '<div class="soal"><p><b>Bacaan al-Quran di rumah minggu ini</b></p><table class="ins-t" border="1" cellspacing="0" cellpadding="4"><tr>' + HARI.map(function (d) { return "<th>" + d + "</th>"; }).join("") + "<th>Tandatangan penjaga</th></tr><tr>" + HARI.map(function () { return "<td>☐</td>"; }).join("") + "<td>&nbsp;</td></tr></table></div>"; }
-  function namaMinggu(t, f) { return f === 1 ? "Saringan awal tahun" : f > 40 ? "Ulang kaji akhir tahun" : unik(B.minggu[t][f - 1].map(sk)).map(function (k) { return k + " " + nama(t, k); }).join("; "); }
-  function dokLatihan(t, f, m) { var g = kerja(t, f); return kepala("LATIHAN MINGGU " + m + "<br>PENDIDIKAN ISLAM", t, esc(namaMinggu(t, f))) + "<p>Nama: ______________________________________ &nbsp; Kelas: ______________ &nbsp; Skor: ______ / " + jumlah(g) + "</p>" + soalHTML(g) + log(); }
+  function namaMinggu(t, f, ks) { return f === 1 ? "Saringan awal tahun" : f > 40 ? "Ulang kaji akhir tahun" : unik((ks || B.minggu[t][f - 1]).map(sk)).map(function (k) { return k + " " + namaKini(t, k, f); }).join("; "); }
+  function dokLatihan(t, f, m, ks, kelas) { var g = kerja(t, f, ks); return kepala("LATIHAN MINGGU " + m + "<br>PENDIDIKAN ISLAM", t, esc(namaMinggu(t, f, ks))) + "<p>Nama: ______________________________________ &nbsp; Kelas: " + (kelas ? esc(kelas) : "______________") + " &nbsp; Skor: ______ / " + jumlah(g) + "</p>" + soalHTML(g) + log(); }
   function skemaHTML(g) { var n = 0; return g.map(function (b, i) { return "<p><b>Bahagian " + "ABCDE"[i] + ": " + esc(b[0]) + "</b></p>" + b[1].map(function (q) { return "<p><b>" + (++n) + ".</b> " + q.a + "</p>"; }).join(""); }).join(""); }
-  function dokSkema(t, f, m) { return kepala("SKEMA JAWAPAN LATIHAN MINGGU " + m, t, esc(namaMinggu(t, f))) + skemaHTML(kerja(t, f)); }
-  function notaHTML(t, k, cs) {
+  function dokSkema(t, f, m, ks) { return kepala("SKEMA JAWAPAN LATIHAN MINGGU " + m, t, esc(namaMinggu(t, f, ks))) + skemaHTML(kerja(t, f, ks)); }
+  function notaHTML(t, k, cs, f) {
     var x = topik(t, k), kod = t + "-" + k, a = SURAH[kod];
     if (x.j === "k") return (cs || Object.keys(T[t].sp).filter(function (c) { return sk(c) === k; })).map(function (c) { var s = T[t].sp[c]; return "<h4>" + c + " " + esc(s.h) + "</h4><ul>" + s.n.map(function (n) { return "<li>" + br(n) + "</li>"; }).join("") + "</ul>"; }).join("");
     if (a) return "<h4>Surah " + B.quran[a].n + '</h4><p class="petikan">' + B.quran[a].a.map(function (y, i) { return arab(y, 1) + " (" + (i + 1) + ")"; }).join("<br>") + "</p><h4>Fokus bacaan</h4><ul>" + x.f.map(function (z) { return "<li>" + br(z) + "</li>"; }).join("") + "</ul>";
-    if (x.j === "t") return B.tajwid[kod] ? B.tajwid[kod].map(function (g) { return "<h4>" + esc(g[0]) + "</h4><p>" + br(HUKUM[g[0]]) + "</p><p>Contoh: " + g[1].map(function (c) { return arab(c[0], 1) + " <small>(" + (c[2] ? esc(c[2]) + ", " : "") + "Surah ke-" + c[1].replace(":", " ayat ") + ")</small>"; }).join("; ") + "</p>"; }).join("") : '<table class="ins-t" border="1" cellspacing="0" cellpadding="4"><tr><th width="25%">Tanda</th><th>Maksud</th></tr>' + WAKAF.map(function (w) { return "<tr><td>" + arab(w[0], 1) + "</td><td>" + w[1] + "</td></tr>"; }).join("") + "</table>";
+    if (x.j === "t") return B.tajwid[kod] ? hukum(t, k, f).map(function (g) { return "<h4>" + esc(g[0]) + "</h4><p>" + br(HUKUM[g[0]]) + "</p><p>Contoh: " + g[1].map(function (c) { return arab(c[0], 1) + " <small>(" + (c[2] ? esc(c[2]) + ", " : "") + "Surah ke-" + c[1].replace(":", " ayat ") + ")</small>"; }).join("; ") + "</p>"; }).join("") : '<table class="ins-t" border="1" cellspacing="0" cellpadding="4"><tr><th width="25%">Tanda</th><th>Maksud</th></tr>' + WAKAF.map(function (w) { return "<tr><td>" + arab(w[0], 1) + "</td><td>" + w[1] + "</td></tr>"; }).join("") + "</table>";
     if (B.khat[kod]) return "<h4>Cara menulis khat</h4><ul><li>Pegang pen khat pada sudut yang tetap dan tulis dari kanan ke kiri.</li><li>" + (t === "5" ? "Khat Nasakh jelas dan bulat, sesuai untuk teks al-Quran dan buku." : "Khat Rik'ah ringkas, pendek dan cepat ditulis.") + "</li><li>Latih huruf tunggal, kemudian perkataan, kemudian ayat.</li></ul><p class=\"petikan\">" + B.khat[kod].map(function (z) { return '<span class="k' + t + '" dir="rtl">' + esc(z) + "</span>"; }).join(" &nbsp; &nbsp; ") + "</p>";
     function kata(w) { return '<table class="ins-t" border="1" cellspacing="0" cellpadding="4"><tr><th>Rumi</th><th>Jawi</th><th>Rumi</th><th>Jawi</th></tr>' + w.map(function (z, i) { return i % 2 ? "" : "<tr>" + [z, w[i + 1] || ["", ""]].map(function (y) { return "<td>" + esc(y[0]) + "</td><td>" + arab(y[1], 1) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>"; }
-    return B.tema[kod] ? B.tema[kod].map(function (y) { return "<h4>Tema: " + esc(y[0]) + "</h4>" + kata(y[1]) + '<p class="petikan">' + y[2].map(function (z) { return arab(z, 1); }).join("<br>") + "</p><p><i>" + esc(y[3]) + "</i></p>"; }).join("") : "<h4>Perkataan</h4>" + kata(B.jawi[kod]);
+    return B.tema[kod] ? (f ? [tema(t, k, f)] : B.tema[kod]).map(function (y) { return "<h4>Tema: " + esc(y[0]) + "</h4>" + kata(y[1]) + '<p class="petikan">' + y[2].map(function (z) { return arab(z, 1); }).join("<br>") + "</p><p><i>" + esc(y[3]) + "</i></p>"; }).join("") : "<h4>Perkataan</h4>" + kata(B.jawi[kod]);
   }
   function langkah(t, k) { // set induksi, aktiviti, rumusan
     var x = topik(t, k), p = T[t].tp[k]; if (p) return [p.mula, p.buat, p.rumus];
@@ -150,16 +163,16 @@
       x.j === "t" ? ["Dengar dua bacaan guru. Yang manakah lebih tepat?", "Pemburu tajwid: kumpulan mencari contoh hukum dalam surah lazim, kemudian membacanya di hadapan kelas.", "Tajwid menjaga bacaan al-Quran daripada kesalahan."] :
       ["Baca perkataan Jawi pada papan tanda atau bungkusan makanan yang kamu tahu.", "Stesen Jawi: baca, eja, tulis dan semak bersama rakan. Pamerkan hasil terbaik.", "Baca dan tulis Jawi sedikit setiap hari."];
   }
-  function soalModul(t, k, cs) { // latihan bagi satu topik
+  function soalModul(t, k, cs, f) { // latihan bagi satu topik
     var R = acak("modul/" + t + k), x = topik(t, k);
     return [["Latihan", x.j === "k" ? (cs || Object.keys(T[t].sp).filter(function (c) { return sk(c) === k; })).reduce(function (a, c) { return a.concat(T[t].sp[c].s); }, []).map(function (s) { return daripada(s, R); }) :
-      x.j === "t" ? soalTajwid(t, k, R, 1) : x.j === "w" ? soalJawi(t, k, R, 0) : soalSurah(SURAH[t + "-" + k], R, 2)]];
+      x.j === "t" ? soalTajwid(t, k, R, f || 1) : x.j === "w" ? soalJawi(t, k, R, f || 0) : soalSurah(SURAH[t + "-" + k], R, 2)]];
   }
-  function dokModul(t, k, cs) {
+  function dokModul(t, k, cs, f) {
     var l = langkah(t, k);
-    return kepala("MODUL PENGAJARAN PENDIDIKAN ISLAM", t, "<b>" + k + " " + esc(nama(t, k)) + "</b>") + "<h4>Permulaan</h4><p>" + esc(l[0]) + "</p>" + notaHTML(t, k, cs) + "<h4>Aktiviti</h4><p>" + esc(l[1]) + "</p><h4>Rumusan</h4><p>" + esc(l[2]) + "</p>" + soalHTML(soalModul(t, k, cs));
+    return kepala("MODUL PENGAJARAN PENDIDIKAN ISLAM", t, "<b>" + k + " " + esc(nama(t, k)) + "</b>") + "<h4>Permulaan</h4><p>" + esc(l[0]) + "</p>" + notaHTML(t, k, cs, f) + "<h4>Aktiviti</h4><p>" + esc(l[1]) + "</p><h4>Rumusan</h4><p>" + esc(l[2]) + "</p>" + soalHTML(soalModul(t, k, cs, f));
   }
-  function dokModulSkema(t, k, cs) { return kepala("SKEMA JAWAPAN MODUL", t, "<b>" + k + " " + esc(nama(t, k)) + "</b>") + skemaHTML(soalModul(t, k, cs)); }
+  function dokModulSkema(t, k, cs, f) { return kepala("SKEMA JAWAPAN MODUL", t, "<b>" + k + " " + esc(nama(t, k)) + "</b>") + skemaHTML(soalModul(t, k, cs, f)); }
   function bungkus(a) { return a.map(function (h, i) { return '<div class="ins-dok mod-dok' + (i ? ' muka" style="page-break-before:always"' : '"') + ">" + h + "</div>"; }).join(""); }
   var GAYA = 'h4{margin:8pt 0 3pt;font-size:11pt}.besar{font-size:18pt}.petikan{line-height:150%}.k5{font-family:Amiri,"Times New Roman";font-size:30pt}.k6{font-family:"Aref Ruqaa","Times New Roman";font-size:30pt}.pudar{color:#aaa}ul{list-style:disc;margin:0 0 6pt 18pt;padding:0}';
   function word(a, n) { window.INS.word(bungkus(a), n, GAYA); }
@@ -177,7 +190,7 @@
   // ---------- Slaid ----------
   function kuiz(q) { return { h: "Cuba jawab", b: "<p>" + q.t + (q.bs ? "<br><b>Betul atau salah?</b>" : "") + "</p>" + (q.p ? '<ol type="A">' + q.p.map(function (o) { return "<li>" + o + "</li>"; }).join("") + "</ol>" : ""), a: q.a }; }
   function slaidTopik(t, k, cs, f) {
-    var x = topik(t, k), kod = t + "-" + k, l = langkah(t, k), R = acak("slaid/" + kod + "/" + f), s = [{ k: "mula", h: nama(t, k), b: "<p>" + esc(l[0]) + "</p>" }], a = SURAH[kod];
+    var x = topik(t, k), kod = t + "-" + k, l = langkah(t, k), R = acak("slaid/" + kod + "/" + f), s = [{ k: "mula", h: namaKini(t, k, f), b: "<p>" + esc(l[0]) + "</p>" }], a = SURAH[kod];
     if (x.j === "k") cs.forEach(function (c) {
       var y = T[t].sp[c]; s.push({ h: y.h, b: "<ul>" + y.n.map(function (n) { return "<li>" + br(n) + "</li>"; }).join("") + "</ul>" });
       y.s.filter(function (q) { return q.j !== ">"; }).slice(0, 2).forEach(function (q) { s.push(kuiz(daripada(q, R))); });
@@ -188,12 +201,12 @@
       s.push({ h: "Fokus bacaan", b: "<ul>" + x.f.map(function (z) { return "<li>" + br(z) + "</li>"; }).join("") + "</ul>" });
       soalSurah(a, R, 2).slice(0, 4).forEach(function (q) { s.push(kuiz(q)); });
     } else if (x.j === "t") {
-      (B.tajwid[kod] || []).forEach(function (g) { s.push({ h: g[0], b: "<p>" + br(HUKUM[g[0]]) + '</p><div class="ayat contoh">' + g[1].slice(0, 4).map(function (c) { return "<p>" + arab(c[0], 1) + (c[2] ? " <small>(" + esc(c[2]) + ")</small>" : "") + "</p>"; }).join("") + "</div>" }); });
+      (hukum(t, k, f) || []).forEach(function (g) { s.push({ h: g[0], b: "<p>" + br(HUKUM[g[0]]) + '</p><div class="ayat contoh">' + g[1].slice(0, 4).map(function (c) { return "<p>" + arab(c[0], 1) + (c[2] ? " <small>(" + esc(c[2]) + ")</small>" : "") + "</p>"; }).join("") + "</div>" }); });
       if (!B.tajwid[kod]) s.push({ h: "Tanda wakaf", b: "<ul>" + WAKAF.map(function (w) { return "<li>" + arab(w[0], 1) + " &nbsp; " + w[1] + "</li>"; }).join("") + "</ul>" });
       soalTajwid(t, k, R, f).filter(function (q) { return q.p; }).forEach(function (q) { s.push(kuiz(q)); });
     } else if (B.khat[kod]) B.khat[kod].forEach(function (z) { s.push({ h: "Tulis khat " + (t === "5" ? "Nasakh" : "Rik'ah"), b: '<div class="ayat"><p><span class="k' + t + ' gergasi" dir="rtl">' + esc(z) + "</span></p></div>" }); });
     else {
-      var tm = B.tema[kod] && B.tema[kod][f % B.tema[kod].length], w = R.k(tm ? tm[1] : B.jawi[kod]).slice(0, 8);
+      var tm = tema(t, k, f), w = R.k(tm ? tm[1] : B.jawi[kod]).slice(0, 8);
       if (tm) s[0].b = "<p>Tema: <b>" + esc(tm[0]) + "</b></p>" + s[0].b;
       w.forEach(function (z) { s.push({ h: "Baca perkataan ini", b: '<div class="ayat"><p><span class="ar gergasi" dir="rtl">' + esc(z[1]) + "</span></p></div>", a: esc(z[0]) }); });
       if (tm) { s.push({ h: "Baca petikan", b: '<div class="ayat">' + tm[2].map(function (z) { return "<p>" + arab(z, 1) + "</p>"; }).join("") + "</div>", a: esc(tm[3]) }); tm[4].forEach(function (q) { s.push(kuiz({ t: esc(q[0]), a: br(q[1]) })); }); }
@@ -225,34 +238,47 @@
 
   // ---------- Ikut kelas dalam jadual ----------
   function bahagi(cs, i, n) { return n < 2 ? cs : cs.slice(Math.floor(i * cs.length / n), Math.floor((i + 1) * cs.length / n)); }
-  function kodPelajaran(t, l, semua) { // kod standard bagi satu pelajaran RPH
-    var cs = B.minggu[t][l.m - 1]; if (l.j === "K" || l.m === 1 || l.m > 40) return [];
-    if (l.j === "Q") return cs.filter(function (c) { return c[0] === "1"; }); if (l.j === "J") return cs.filter(function (c) { return c[0] === "7"; });
-    function no(x) { return /عقيد/.test(x.bidang) ? "3" : /عباد/.test(x.bidang) ? "4" : /سير/.test(x.bidang) ? "5" : /ادب|أدب/.test(x.bidang) ? "6" : /حديث/.test(x.bidang) ? "2" : ""; }
-    var d = no(l), c = cs.filter(function (z) { return d && z[0] === d; }), u = semua.filter(function (x) { return x.m === l.m && x.j === "U"; });
-    if (c.length) u = u.filter(function (x) { return no(x) === d; }); else c = cs.filter(function (z) { return "23456".indexOf(z[0]) >= 0; });
-    var b = bahagi(c, u.findIndex(function (x) { return x.b === l.b; }), u.length); return b.length ? b : c;
+  // B.peta: standard bagi objektif pertama setiap RPH ("minggu-bilangan"), jadi slaid sentiasa ikut objektif RPH itu
+  function utama(t, l) { return l.m > 1 && l.j !== "K" ? B.peta[t][l.m + "-" + l.b] || "" : ""; }
+  function kodPelajaran(t, l, semua) { // objektif RPH dahulu, kemudian standard lain minggu itu yang tiada RPH sendiri
+    var c = utama(t, l); if (!c || l.j !== "U") return c ? [c] : [];
+    var ada = semua.filter(function (x) { return x.m === l.m && x.j === "U"; }).map(function (x) { return utama(t, x); }).filter(function (x) { return x && sk(x) === sk(c); }).sort();
+    return [c].concat((B.minggu[t][l.m - 1] || []).filter(function (x) { return sk(x) === sk(c) && ada.indexOf(x) < 0 && (ada.filter(function (y) { return y < x; }).pop() || ada[0]) === c; }));
   }
-  function slaidMinggu(t, f) { var g = kerja(t, f); return [{ k: "mula", h: g[0][0], b: "<p>Sedia? Jawab bersama-sama.</p>" }].concat(g.reduce(function (a, b) { return a.concat(b[1]); }, []).map(kuiz)); }
+  function slaidMula(t, f) { // minggu pertama: orientasi
+    return [{ k: "mula", h: "Selamat datang ke Tahun " + t, b: "<p>Mari kenali Pendidikan Islam tahun ini.</p>" },
+      { h: "Peraturan kelas kita", b: "<ul><li>Beri salam dan baca doa sebelum belajar.</li><li>Bawa buku teks, buku latihan dan alat tulis.</li><li>Dengar apabila guru atau rakan bercakap.</li><li>Jaga kebersihan diri, meja dan kelas.</li></ul>" }].concat(
+      [["1", "Al-Quran"], ["2", "Hadis"], ["3", "Akidah"], ["4", "Ibadah"], ["5", "Sirah"], ["6", "Adab"], ["7", "Jawi"]].reduce(function (a, d, i) { var n = window.INSTRUMEN[t].filter(function (x) { return x.k[0] === d[0]; }).map(function (x) { return window.INS.nama(x); }); if (i % 2 === 0) a.push([]); a[a.length - 1].push("<li><b>" + d[1] + ":</b> " + esc(n.slice(0, 4).join("; ")) + "</li>"); return a; }, []).map(function (g) { return { h: "Apa yang kita belajar", b: "<ul>" + g.join("") + "</ul>" }; }), slaidMinggu(t, f));
+  }
+  function slaidPelajaran(o, l, semua) {
+    var cs = kodPelajaran(o.t, l, semua), s = l.m === 1 ? slaidMula(o.t, 1) : cs.length ? slaidKod(o.t, cs, l.m) : l.j === "K" ? slaidKhatam(l) : slaidMinggu(o.t, l.m);
+    s = s.slice(); s[0] = Object.assign({}, s[0], { b: (l.m > 1 && l.j !== "K" ? "<p>" + arab(l.tajuk.replace(/\n/g, " ")) + "</p>" : "") + s[0].b }); return s;
+  }
+  function slaidMinggu(t, f, ks) { var g = kerja(t, f, ks); return [{ k: "mula", h: g[0][0], b: "<p>Sedia? Jawab bersama-sama.</p>" }].concat(g.reduce(function (a, b) { return a.concat(b[1]); }, []).map(kuiz)); }
   function slaidKod(t, cs, f) { return unik(cs.map(sk)).reduce(function (a, k) { return a.concat(slaidTopik(t, k, cs.filter(function (c) { return sk(c) === k; }), f)); }, []); }
   function siapkan(ts, fn) { U.beritahu("Menyediakan bahan…"); muat(ts).then(fn).catch(function (e) { U.beritahu(e.message); }); }
   function ajar(o, semua) {
     siapkan(perluTahun(o.t, o.ls[0].m), function () {
-      var cs = o.ls.reduce(function (a, l) { return a.concat(kodPelajaran(o.t, l, semua)); }, []), f = o.ls[0].m;
-      return fon(adaKhat(o.t, cs)).then(function () { tayang(cs.length ? slaidKod(o.t, cs, f) : slaidKhatam(o, f), o.kelas); });
+      return fon(o.ls.some(function (l) { return adaKhat(o.t, kodPelajaran(o.t, l, semua)); })).then(function () {
+        tayang(o.ls.reduce(function (a, l, i) { return i && l.m === 1 ? a : a.concat(slaidPelajaran(o, l, semua)); }, []), o.kelas);
+      });
     });
   }
-  function slaidKhatam(o, f) { return o.ls[0].m === 1 || o.ls[0].m > 40 ? slaidMinggu(o.t, f) : [{ k: "mula", h: "Khatam Al-Quran", b: "<p>" + br(o.ls[0].tajuk) + "</p>" }, { h: "Adab membaca al-Quran", b: "<ul><li>Berwuduk dan berpakaian bersih.</li><li>Duduk dengan sopan dan menghadap kiblat jika boleh.</li><li>Mulakan dengan isti'azah dan basmalah.</li><li>Baca dengan tartil dan dengar bacaan rakan.</li></ul>" }]; }
+  function slaidKhatam(l) { return [{ k: "mula", h: "Khatam Al-Quran", b: "<p>" + br(l.tajuk) + "</p>" }, { h: "Adab membaca al-Quran", b: "<ul><li>Berwuduk dan berpakaian bersih.</li><li>Duduk dengan sopan dan menghadap kiblat jika boleh.</li><li>Mulakan dengan isti'azah dan basmalah.</li><li>Baca dengan tartil dan dengar bacaan rakan.</li></ul>" }]; }
+  // Standard yang benar-benar diajar kepada satu kelas pada satu minggu, ikut jadual
+  function ajarKelas(ss, semua) { var f = ss.length && ss[0].ls[0].m, c = unik(ss.reduce(function (a, o) { return a.concat(o.ls.filter(function (l) { return l.m === f; }).reduce(function (b, l) { return b.concat(kodPelajaran(o.t, l, semua)); }, [])); }, [])).sort();
+    return c.length || f === 1 ? c : B.minggu[ss[0].t][f - 1].filter(function (x) { return x[0] === "1"; }); } // tasmik sahaja: bahagian Al-Quran
   function perluTahun(t, f) { return f === 1 && t !== "4" ? [t, String(+t - 1)] : [t]; }
 
   // ---------- Dialog latihan dan modul ----------
-  function bukaLatihan(t, f, m) {
+  function bukaLatihan(t, f, m, kelas, ks) {
     siapkan(perluTahun(t, f), function () {
-      return fon(adaKhat(t, B.minggu[t][f - 1])).then(function () {
-        var g = kerja(t, f), n = "Latihan Tahun " + t + " minggu " + m;
-        U.buka(n, '<p class="kecil">' + esc(namaMinggu(t, f)) + '</p><div class="ins-alat"></div><details class="rubrik" ><summary>✅ Lihat jawapan</summary>' + skemaHTML(g) + '</details><div class="mod-pra">' + soalHTML(g) + "</div>", "🖨️ Cetak latihan", function () { setTimeout(function () { P.cetak(bungkus([dokLatihan(t, f, m)])); }, 80); });
-        alat([["🖨️ Cetak jawapan", function () { P.cetak(bungkus([dokSkema(t, f, m)])); }], ["⬇️ Word (boleh ubah)", function () { word([dokLatihan(t, f, m), dokSkema(t, f, m)], n); }], ["🖥️ Jawab di skrin", function () { tutup(); tayang(slaidMinggu(t, f), n); }]].concat(
-          f > 1 && f < 41 ? unik(B.minggu[t][f - 1].map(sk)).map(function (k) { return ["📊 Rekod TP " + k, function () { tutup(); setTimeout(function () { window.INS.topik(t, k); }, 60); }]; }) : []));
+      if (typeof ks === "function") ks = ks(); if (ks && !ks.length) ks = null;
+      return fon(adaKhat(t, ks || B.minggu[t][f - 1])).then(function () {
+        var g = kerja(t, f, ks), n = "Latihan " + (kelas || "Tahun " + t) + " minggu " + m;
+        U.buka(n, '<p class="kecil">' + esc(namaMinggu(t, f, ks)) + '</p><div class="ins-alat"></div><details class="rubrik" ><summary>✅ Lihat jawapan</summary>' + skemaHTML(g) + '</details><div class="mod-pra">' + soalHTML(g) + "</div>", "🖨️ Cetak latihan", function () { setTimeout(function () { P.cetak(bungkus([dokLatihan(t, f, m, ks, kelas)])); }, 80); });
+        alat([["🖨️ Cetak jawapan", function () { P.cetak(bungkus([dokSkema(t, f, m, ks)])); }], ["⬇️ Word (boleh ubah)", function () { word([dokLatihan(t, f, m, ks, kelas), dokSkema(t, f, m, ks)], n); }], ["🖥️ Jawab di skrin", function () { tutup(); tayang(slaidMinggu(t, f, ks), n); }]].concat(
+          f > 1 && f < 41 ? unik((ks || B.minggu[t][f - 1]).map(sk)).map(function (k) { return ["📊 Rekod TP " + k, function () { tutup(); setTimeout(function () { window.INS.topik(t, k); }, 60); }]; }) : []));
       });
     });
   }
@@ -261,8 +287,8 @@
   function bukaModul(t, ks, cs, f, tajuk) {
     siapkan([t], function () {
       return fon(adaKhat(t, ks)).then(function () {
-        function setiap(fn) { return ks.map(function (k) { return fn(t, k, cs && cs.filter(function (c) { return sk(c) === k; })); }); }
-        U.buka(tajuk, '<div class="ins-alat"></div><div class="mod-pra">' + ks.map(function (k) { var l = langkah(t, k); return "<h3>" + k + " " + esc(nama(t, k)) + "</h3><p>💡 " + esc(l[0]) + "</p>" + notaHTML(t, k, cs && cs.filter(function (c) { return sk(c) === k; })) + "<p>👥 " + esc(l[1]) + "</p>" + soalHTML(soalModul(t, k, cs && cs.filter(function (c) { return sk(c) === k; }))); }).join("") + "</div>", "🖥️ Ajar di skrin", function () {
+        function setiap(fn) { return ks.map(function (k) { return fn(t, k, cs && cs.filter(function (c) { return sk(c) === k; }), f); }); }
+        U.buka(tajuk, '<div class="ins-alat"></div><div class="mod-pra">' + ks.map(function (k) { var l = langkah(t, k); return "<h3>" + k + " " + esc(nama(t, k)) + "</h3><p>💡 " + esc(l[0]) + "</p>" + notaHTML(t, k, cs && cs.filter(function (c) { return sk(c) === k; }), f) + "<p>👥 " + esc(l[1]) + "</p>" + soalHTML(soalModul(t, k, cs && cs.filter(function (c) { return sk(c) === k; }), f)); }).join("") + "</div>", "🖥️ Ajar di skrin", function () {
           var c = cs || Object.keys(T[t].sp).filter(function (x) { return ks.indexOf(sk(x)) >= 0; }); if (!c.length) c = ks.map(function (k) { return k + ".1"; });
           setTimeout(function () { tayang(slaidKod(t, c, f || 0), tajuk); }, 60);
         });
@@ -272,33 +298,54 @@
   }
 
   // ---------- Bahagian dalam tab RPH ----------
-  function papar(el, o) { // o: {m: minggu persekolahan, f: minggu RPH, ts: tahun yang diajar}
-    var ts = o.ts.length ? o.ts : ["4", "5", "6"]; if (!tahun) tahun = ts[0];
+  function papar(el, o) { // o: {m: minggu persekolahan, f: minggu RPH, sesi: kelas yang berjalan minggu itu, pelajaran}
+    var ks = []; o.sesi.forEach(function (x) { var k = ks.filter(function (y) { return y.k === x.kelas; })[0]; if (!k) ks.push(k = { k: x.kelas, t: x.t, s: [] }); k.s.push(x); }); if (!tahun) tahun = ks.length ? ks[0].t : "4";
     el.innerHTML = '<div class="group-title">Modul dan latihan minggu ' + o.m + ' 🔒 guru sahaja</div><p class="kecil">Memuatkan…</p>';
     muat(["4", "5", "6"]).then(function () {
-      if (!el.isConnected) return;
-      el.innerHTML = '<div class="group-title">Modul dan latihan minggu ' + o.m + " 🔒 guru sahaja</div>" + (!o.f ? '<p class="kecil">🏖️ Minggu ini cuti. Tiada latihan.</p>' : ts.map(function (t) {
-        return '<div class="mod-kad"><b>Tahun ' + t + "</b><p>" + esc(namaMinggu(t, o.f)) + '</p><div class="mod-baris">' + (o.f > 1 && o.f < 41 ? '<button data-mod="modul" data-t="' + t + '">📚 Modul</button>' : "") + '<button data-mod="latih" data-t="' + t + '">✏️ Latihan</button></div></div>';
-      }).join("") + '<div class="mod-baris"><button data-mod="semua">🖨️ Cetak latihan ' + (ts.length > 1 ? "semua tahun" : "Tahun " + ts[0]) + '</button><button data-mod="word">⬇️ Word minggu ini</button></div>') +
+      if (!el.isConnected) return; ks.forEach(function (k) { k.c = ajarKelas(k.s, o.pelajaran(k.t)); if (!k.c.length) k.c = null; });
+      el.innerHTML = '<div class="group-title">Modul dan latihan minggu ' + o.m + " 🔒 guru sahaja</div>" + (!ks.length ? '<p class="kecil">🏖️ Tiada kelas berjalan minggu ini, jadi tiada latihan.</p>' : ks.map(function (k, i) {
+        return '<div class="mod-kad"><b>' + esc(k.k) + "</b><p>" + esc(namaMinggu(k.t, o.f, k.c)) + '</p><div class="mod-baris">' + (o.f > 1 && o.f < 41 ? '<button data-mod="modul" data-i="' + i + '">📚 Modul</button>' : "") + '<button data-mod="latih" data-i="' + i + '">✏️ Latihan</button></div></div>';
+      }).join("") + '<div class="mod-baris"><button data-mod="semua">🖨️ Cetak latihan ' + (ks.length > 1 ? "semua kelas" : esc(ks[0].k)) + '</button><button data-mod="word">⬇️ Word minggu ini</button></div>') +
         '<details class="cls mod-topik"' + (bukaSemua ? " open" : "") + '><summary>📚 <span>Semua modul ikut topik</span><span class="n">76 topik</span></summary><div class="mod-isi"></div></details>';
       function lukisTopik() {
         el.querySelector(".mod-isi").innerHTML = '<div class="chips">' + ["4", "5", "6"].map(function (t) { return '<button class="chip' + (t === tahun ? " on" : "") + '" data-mod="tahun" data-t="' + t + '">Tahun ' + t + "</button>"; }).join("") + '</div><div class="ins-senarai">' + window.INSTRUMEN[tahun].map(function (x) { return '<button data-mod="topik" data-k="' + x.k + '"><i>' + x.k + "</i><span><b>" + esc(window.INS.nama(x)) + "</b></span></button>"; }).join("") + "</div>";
       }
       lukisTopik(); el.querySelector("details").ontoggle = function (ev) { bukaSemua = ev.target.open; };
-      function semuaDok() { return ts.reduce(function (a, t) { return a.concat(dokLatihan(t, o.f, o.m)); }, []); }
+      function semuaDok() { return ks.map(function (k) { return dokLatihan(k.t, o.f, o.m, k.c, k.k); }); }
       el.onclick = function (ev) {
-        var b = ev.target.closest("button[data-mod]"); if (!b) return; ev.stopPropagation(); var j = b.dataset.mod, t = b.dataset.t;
+        var b = ev.target.closest("button[data-mod]"); if (!b) return; ev.stopPropagation(); var j = b.dataset.mod, t = b.dataset.t, k = ks[b.dataset.i];
         if (j === "tahun") { tahun = t; lukisTopik(); } else if (j === "topik") bukaModul(tahun, [b.dataset.k], null, 0, "Tahun " + tahun + " · " + b.dataset.k + " " + nama(tahun, b.dataset.k));
-        else if (j === "latih") bukaLatihan(t, o.f, o.m); else if (j === "modul") bukaModul(t, unik(B.minggu[t][o.f - 1].map(sk)), B.minggu[t][o.f - 1], o.f, "Modul Tahun " + t + " minggu " + o.m);
-        else if (j === "semua") fon(ts.some(function (x) { return adaKhat(x, B.minggu[x][o.f - 1]); })).then(function () { P.cetak(bungkus(semuaDok())); });
-        else word(semuaDok().concat(ts.map(function (x) { return dokSkema(x, o.f, o.m); })), "Latihan minggu " + o.m);
+        else if (j === "latih") bukaLatihan(k.t, o.f, o.m, k.k, k.c); else if (j === "modul") bukaModul(k.t, unik(k.c.map(sk)), k.c, o.f, "Modul " + k.k + " minggu " + o.m);
+        else if (j === "semua") fon(ks.some(function (x) { return x.c && adaKhat(x.t, x.c); })).then(function () { P.cetak(bungkus(semuaDok())); });
+        else word(semuaDok().concat(ks.map(function (x) { return dokSkema(x.t, o.f, o.m, x.c); })), "Latihan minggu " + o.m);
       };
     }).catch(function (e) { if (el.isConnected) el.querySelector("p").textContent = e.message; });
   }
   function baris(o, i) { return o.jalan && o.ls.length ? '<div class="mod-baris"><button data-ajar="' + i + '">🖥️ Ajar</button><button data-latih="' + i + '">✏️ Latihan</button></div>' : ""; }
   function klik(b, semua, pelajaran) { // benar jika butang ini milik modul
     var o = semua[b.dataset.ajar || b.dataset.latih]; if (b.dataset.ajar === undefined && b.dataset.latih === undefined) return false;
-    if (b.dataset.ajar !== undefined) ajar(o, pelajaran(o.t)); else bukaLatihan(o.t, o.ls[0].m, o.m); return true;
+    if (b.dataset.ajar !== undefined) ajar(o, pelajaran(o.t)); else bukaLatihan(o.t, o.ls[0].m, o.m, o.kelas, function () { return ajarKelas([o].concat(semua.filter(function (x) { return x !== o && x.kelas === o.kelas && x.m === o.m && x.jalan && x.ls.length; })), pelajaran(o.t)); }); return true;
   }
-  window.MOD = { sambung: function (u) { U = u; }, papar: papar, baris: baris, klik: klik, uji: { muat: muat, latihan: dokLatihan, skema: dokSkema, modul: dokModul, modulSkema: dokModulSkema, slaid: slaidKod, bungkus: bungkus, kerja: kerja, gaya: GAYA, b: function () { return B; } } };
+  // ---------- RPT selari dengan RPH (tab RPT, umum) ----------
+  function rpt(el) {
+    var ruang = document.createElement("section"); ruang.className = "rpt-selari"; el.appendChild(ruang);
+    muat(["4", "5", "6"]).then(function () {
+      if (!ruang.isConnected) return; var W = window.RPH.takwim();
+      function jadual(t) {
+        function sel(ks, f) { return unik(ks.map(sk)).map(function (k) { var ls = ks.filter(function (c) { return sk(c) === k; }); return "<b>" + esc(namaKini(t, k, f)) + "</b><small>" + ls.join(", ") + "</small>"; }).join("") || "–"; }
+        return '<table class="ins-t rpt-t" border="1" cellspacing="0" cellpadding="4"><tr><th width="13%">Minggu</th><th>Al-Quran</th><th>Topik</th><th>Jawi</th></tr>' + W.map(function (w) {
+          var ks = w.f ? B.minggu[t][w.f - 1] : [], kep = "<tr><td><b>" + w.m + "</b><small>" + esc(w.tarikh) + "</small></td>", khas = !w.f ? "🏖️ " + w.cuti : w.f === 1 ? "Orientasi dan saringan awal tahun" : w.f > 40 ? "Ulang kaji akhir tahun" : "";
+          if (khas) return kep + '<td colspan="3">' + esc(khas) + "</td></tr>";
+          return kep + ["1", "23456", "7"].map(function (d) { return "<td>" + sel(ks.filter(function (c) { return d.indexOf(c[0]) >= 0; }), w.f) + "</td>"; }).join("") + "</tr>";
+        }).join("") + "</table>";
+      }
+      ruang.innerHTML = '<div class="group-title">RPT 2027 selari dengan RPH</div><p class="kecil">Susunan minggu ini sama dengan RPH, slaid Ajar dan latihan. Tarikh ikut kalendar 2027 Kumpulan B. Dokumen Rozayus Academy di atas ialah rujukan, dan susunan topiknya berbeza.</p>' + ["4", "5", "6"].map(function (t) {
+        return '<details class="cls" data-t="' + t + '"><summary>🗓️ <span>Tahun ' + t + '</span><span class="n">' + W.length + ' minggu</span></summary><div class="rpt-isi"></div></details>';
+      }).join("");
+      [].forEach.call(ruang.querySelectorAll("details"), function (d) { d.addEventListener("toggle", function () { var i = d.querySelector(".rpt-isi"), t = d.dataset.t; if (!d.open || i.innerHTML) return;
+        i.innerHTML = '<div class="mod-baris"><button>🖨️ Cetak RPT</button></div><div class="rpt-skrol">' + jadual(t) + "</div>";
+        i.querySelector("button").onclick = function () { P.cetak('<div class="ins-dok">' + kepala("RANCANGAN PENGAJARAN TAHUNAN " + W[0].sesi + "<br>PENDIDIKAN ISLAM", t, "Setahun, selari dengan RPH") + jadual(t) + "</div>"); }; }); });
+    }).catch(function () { ruang.remove(); });
+  }
+  window.MOD = { rpt: rpt, ajarKelas: ajarKelas, kod: kodPelajaran, slaidRPH: slaidPelajaran, sambung: function (u) { U = u; }, papar: papar, baris: baris, klik: klik, uji: { muat: muat, latihan: dokLatihan, skema: dokSkema, modul: dokModul, modulSkema: dokModulSkema, slaid: slaidKod, bungkus: bungkus, kerja: kerja, gaya: GAYA, b: function () { return B; } } };
 })();

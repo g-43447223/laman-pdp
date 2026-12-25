@@ -283,7 +283,7 @@
     });
   }
 
-  var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu };
+  var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu, borang: borang };
   window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru); window.JADUAL.sambung(alatGuru); window.INS.sambung(alatGuru); window.MOD.sambung(alatGuru);
 
   // ---------- Masuk ----------

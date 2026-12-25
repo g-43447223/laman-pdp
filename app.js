@@ -455,6 +455,7 @@
     $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
       "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" +
       (T.notis ? '<p class="contoh">' + nl(T.notis) + "</p>" : "") + PAPAR[e.kod]();
+    if (e.kod === "rpt" && window.MOD && window.RPH) window.MOD.rpt($("#panel"));
     if (window.PDP.hias) window.PDP.hias(e.kod);
     var k = pilihan[e.kod];
     if (k) { if ([].some.call(document.querySelectorAll(".tapis .chip"), function (c) { return c.dataset.k === k; })) tapis(k); else pilihan[e.kod] = ""; }
