@@ -146,9 +146,9 @@ window.INSTRUMEN = {
   ["Tulis dalam Jawi: (a) yang (b) dengan (c) kepada (d) dalam", "(a) يڠ (b) دڠن (c) كڤد (d) دالم. Ejaan dihafal, bukan dieja mengikut bunyi."],
   ["Tulis satu ayat Jawi yang mengandungi sekurang-kurangnya dua perkataan tradisi.", "Ayat bermakna dengan dua perkataan tradisi yang dieja betul dan kemas."] ] },
  { k: "7.3", n: 5, j: "w", t: "Perkataan pinjaman bahasa Inggeris", s: [
-  ["Garis perkataan pinjaman bahasa Inggeris:\nتيكنولوڬي ، سوره ، كومونيكاسي ، دعاء", "تيكنولوڬي (teknologi) dan كومونيكاسي (komunikasi)."],
+  ["Garis perkataan pinjaman bahasa Inggeris:\nتيكنولوݢي ، سوره ، كومونيكاسي ، دعاء", "تيكنولوݢي (teknologi) dan كومونيكاسي (komunikasi)."],
   ["Baca dan tulis dalam rumi: ستندرد ، كونسيڤ ، اكتيۏيتي", "standard, konsep, aktiviti."],
-  ["Tulis dalam Jawi: (a) teknologi (b) aktiviti (c) tema", "(a) تيكنولوڬي (b) اكتيۏيتي (c) تيما."],
+  ["Tulis dalam Jawi: (a) teknologi (b) aktiviti (c) tema", "(a) تيكنولوݢي (b) اكتيۏيتي (c) تيما."],
   ["Tulis satu ayat Jawi tentang penggunaan teknologi di sekolah.", "Ayat bermakna, ejaan perkataan pinjaman betul, tulisan kemas."] ] },
  { k: "7.4", n: 5, j: "w", t: "Perkataan pinjaman bahasa Arab", s: [
   ["Garis perkataan pinjaman bahasa Arab:\nصلاة ، تيما ، حديث ، كونسيڤ", "صلاة (solat) dan حديث (hadis)."],
@@ -430,7 +430,7 @@ window.INSTRUMEN = {
   ["Rumuskan adab terhadap harta benda dan bina satu peraturan kelas untuk menjaganya.", "Amanah, jimat, bersih, lapor kerosakan, beserta peraturan yang jelas."] ] },
  { k: "7.1", n: 4, d: 2, j: "w", t: "Teks Jawi bertema: sains dan teknologi, kesenian Islam, teknologi maya", s: [
   ["Pilih satu petikan Jawi dalam buku teks mengikut tema dan baca dengan kuat.", "Bacaan lancar dan betul. Guru mencatat perkataan yang tersalah."],
-  ["Salin lima perkataan berkaitan tema dalam Jawi dan tulis maknanya dalam rumi.", "Lima perkataan dieja betul dengan padanan rumi yang tepat, contoh تيكنولوڬي (teknologi)."],
+  ["Salin lima perkataan berkaitan tema dalam Jawi dan tulis maknanya dalam rumi.", "Lima perkataan dieja betul dengan padanan rumi yang tepat, contoh تيكنولوݢي (teknologi)."],
   ["Bina tiga ayat Jawi berdasarkan tema pilihan kamu.", "Tiga ayat bermakna, ejaan dan jarak perkataan betul."],
   ["Tulis satu teks Jawi (sekurang-kurangnya enam ayat) tentang cara menggunakan internet dengan beradab.", "Isi menepati tema, ejaan betul dan tepat, susun atur kemas."] ] },
  { k: "7.2", n: 5, j: "w", t: "Khat Rik'ah", s: [

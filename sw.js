@@ -1,6 +1,6 @@
 // Service worker: membolehkan laman dibuka tanpa internet (PWA). Tidak perlu diubah.
-var CACHE = "laman-pdp-v21";
-var ASAS = ["./", "index.html", "style.css", "app.js", "pbd.js", "instrumen.js", "data/instrumen.js", "rph.js", "jadual.js", "urus.js", "tetapan.js", "data/contoh.js", "manifest.json",
+var CACHE = "laman-pdp-v22";
+var ASAS = ["./", "index.html", "style.css", "app.js", "pbd.js", "instrumen.js", "data/instrumen.js", "modul.js", "data/bahan.json", "data/modul4.txt", "data/modul5.txt", "data/modul6.txt", "rph.js", "jadual.js", "urus.js", "tetapan.js", "data/contoh.js", "manifest.json",
   "gambar/guru.png", "gambar/logo-sekolah.png", "gambar/ikon-192.png", "gambar/ikon-512.png"];
 
 self.addEventListener("install", function (e) {

@@ -24,7 +24,7 @@
   function kaedah(x) { return x.j === "b" || x.j === "h" ? "Lisan" : x.j === "t" ? "Lisan dan penulisan" : "Penulisan, lisan dan pemerhatian"; }
   function amalan(x) { return x.a || (x.j === "w" ? "menulis dan membaca Jawi di luar kelas" : x.j === "h" ? "mengulang hafazan dan membacanya dalam solat" : "membaca surah ini di rumah"); }
   function br(s) { // tulisan Arab dan Jawi dibesarkan supaya baris bacaan jelas
-    return esc(s).replace(/[\u0600-\u06ff]+(?:[ ،]+[\u0600-\u06ff]+)*/g, '<span class="ar" dir="rtl">$&</span>').replace(/\n/g, "<br>");
+    return esc(s).replace(/[\u0600-\u06ff\u0750-\u077f]+(?:[ ،]+[\u0600-\u06ff\u0750-\u077f]+)*/g, '<span class="ar" dir="rtl">$&</span>').replace(/\n/g, "<br>");
   }
   function praktikal(s) { return /di hadapan guru|baca dengan kuat|^Tunjuk/.test(s); }
 
@@ -72,7 +72,7 @@
       HARI.map(function () { return '<td align="center">☐</td>'; }).join("") + "<td>&nbsp;</td></tr></table></div>";
   }
   function bungkus(a) { return a.map(function (h, i) { return '<div class="ins-dok' + (i ? ' muka" style="page-break-before:always"' : '"') + ">" + h + "</div>"; }).join(""); }
-  function word(h, n) { P.word(h.replace(/ dir="rtl"/g, ""), n, ".garis{border-bottom:solid #777 .75pt;mso-border-between:solid #777 .75pt;padding:0 0 1pt;font-size:14pt;margin:0 0 6pt}.ar{font-family:\"Times New Roman\",serif;font-size:14pt}ul{list-style:none;margin:0;padding:0}"); }
+  function word(h, n, gaya) { P.word(h.replace(/ dir="rtl"/g, ""), n, ".garis{border-bottom:solid #777 .75pt;mso-border-between:solid #777 .75pt;padding:0 0 1pt;font-size:14pt;margin:0 0 6pt}.ar{font-family:\"Times New Roman\",serif;font-size:14pt}ul{list-style:none;margin:0;padding:0}" + (gaya || "")); }
 
   // ---------- Buka satu instrumen ----------
   function buka(t, x) {
@@ -121,10 +121,16 @@
     el.addEventListener("toggle", function (ev) { if (ev.target.dataset.b) bukaan[ev.target.dataset.b] = ev.target.open; }, true);
     if (window.INSTRUMEN) return lukis(el);
     el.innerHTML = '<p class="kecil">Memuatkan instrumen…</p>'; // kandungan hanya dimuat apabila guru membuka tab ini
-    var s = document.createElement("script"); s.src = "data/instrumen.js" + ((document.querySelector('script[src^="instrumen.js"]') || {}).src || "").replace(/^[^?]*/, "");
-    s.onload = function () { if (el.isConnected) lukis(el); };
-    s.onerror = function () { s.remove(); el.innerHTML = '<p class="kecil">Instrumen tidak dapat dimuat. Semak internet dan buka semula tab ini.</p>'; };
-    document.head.appendChild(s);
+    muat().then(function () { if (el.isConnected) lukis(el); }, function () { el.innerHTML = '<p class="kecil">Instrumen tidak dapat dimuat. Semak internet dan buka semula tab ini.</p>'; });
   }
-  window.INS = { sambung: function (u) { U = u; }, papar: papar };
+  var sedang = null;
+  function muat() {
+    if (window.INSTRUMEN) return Promise.resolve();
+    return sedang = sedang || new Promise(function (ya, tidak) {
+      var s = document.createElement("script"); s.src = "data/instrumen.js" + ((document.querySelector('script[src^="instrumen.js"]') || {}).src || "").replace(/^[^?]*/, "");
+      s.onload = ya; s.onerror = function () { sedang = null; s.remove(); tidak(new Error("Instrumen tidak dapat dimuat.")); }; document.head.appendChild(s);
+    });
+  }
+  function topik(t, k) { muat().then(function () { buka(t, window.INSTRUMEN[t].filter(function (x) { return x.k === k; })[0]); }); }
+  window.INS = { sambung: function (u) { U = u; }, papar: papar, muat: muat, topik: topik, nama: nama, br: br, word: word };
 })();
