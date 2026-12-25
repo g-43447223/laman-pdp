@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   "use strict";
-  var P = window.PDP, esc = P.esc, v = P.v, U = null, REKOD = null, INDEKS = [], ISI = {}, minggu = -1, kelas = "", bukaBelum = false;
+  var P = window.PDP, esc = P.esc, v = P.v, U = null, REKOD = null, INDEKS = [], ISI = {}, S = window.SUSUNAN, minggu = -1, kelas = "", bukaBelum = false;
   var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"], SESI = "2027", KF = "lamanPdP.rphFormat";
   // Isnin setiap minggu persekolahan
   var MINGGU = ("01-04 01-11 01-18 01-25 02-01 02-08 02-15 02-22 03-01 03-15 03-22 03-29 04-05 04-12 04-19 04-26 05-03 05-10 05-17 06-07 06-14 06-21 06-28 07-05 07-12 07-19 07-26 " +
@@ -31,36 +31,66 @@
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function hariKe(m, h) { var a = MINGGU[m - 1].split("-"); return new Date(+SESI, a[0] - 1, +a[1] + h); }
   function cutiPada(t) { return CUTI[t.slice(5)] || ""; }
-  // Fail RPH tidak mengira minggu yang cuti sepenuhnya
-  var KE_FAIL = {}; (function () { var n = 0; MINGGU.forEach(function (x, i) { if ([0, 1, 2, 3, 4].some(function (h) { return !cutiPada(iso(hariKe(i + 1, h))); })) KE_FAIL[i + 1] = ++n; }); })();
-  var KE_SEKOLAH = {}; Object.keys(KE_FAIL).forEach(function (m) { KE_SEKOLAH[KE_FAIL[m]] = +m; });
-  function takwim() { return MINGGU.map(function (x, i) { var m = i + 1, a = iso(hariKe(m, 0)), b = iso(hariKe(m, 4)); return { m: m, f: KE_FAIL[m] || 0, sesi: SESI, tarikh: P.tarikh(a).replace(/ \d{4}$/, "") + " - " + P.tarikh(b).replace(/ \d{4}$/, ""), cuti: KE_FAIL[m] ? "" : cutiPada(iso(hariKe(m, 1))).replace(/^Cuti tambahan /, "Cuti ") }; }); }
+  // Minggu yang ada hari persekolahan (minggu cuti penuh tiada RPH)
+  var ADA = {}; MINGGU.forEach(function (x, i) { if ([0, 1, 2, 3, 4].some(function (h) { return !cutiPada(iso(hariKe(i + 1, h))); })) ADA[i + 1] = i + 1; });
+  function takwim() { return MINGGU.map(function (x, i) { var m = i + 1, a = iso(hariKe(m, 0)), b = iso(hariKe(m, 4)); return { m: m, f: ADA[m] || 0, sesi: SESI, tarikh: P.tarikh(a).replace(/ \d{4}$/, "") + " - " + P.tarikh(b).replace(/ \d{4}$/, ""), cuti: ADA[m] ? "" : cutiPada(iso(hariKe(m, 1))).replace(/^Cuti tambahan /, "Cuti ") }; }); }
   function mingguIni() { var h = iso(new Date()); for (var i = 1; i <= MINGGU.length; i++) if (iso(hariKe(i, 6)) >= h) return i; return MINGGU.length; }
 
   // ---------- Bahan RPH ----------
   function selawat(s) { return String(s).replace(/محمد r(?=[^A-Za-z]|$)/g, "محمد ﷺ"); } // simbol selawat dalam fail asal tersimpan sebagai huruf r
-  function kod(l) { return l.m + "-" + l.b; }
+  // Pelajaran disusun ikut minggu RPT (data/susunan.js); isinya datang daripada RPH "asal" dalam fail guru.
+  function kod(l) { return "w" + l.m + "-" + l.b; }
   function kunciIsi(t, l) { return t + "-" + kod(l); }
+  function susun(asal) { // asal: indeks fail RPH
+    var ikut = {}, o = []; asal.forEach(function (a) { ikut[a.t + "-" + a.m + "-" + a.b] = a; });
+    ["4", "5", "6"].forEach(function (t) { Object.keys(S[t]).forEach(function (m) { S[t][m].l.forEach(function (x, i) {
+      var a = ikut[t + "-" + x[0]], k = x[2] || ""; if (!a) return;
+      o.push({ t: t, m: +m, b: i + 1, j: a.j, bidang: a.bidang, asal: a, khas: k, sp: x[1] ? x[1].split(" ") : [], tajuk: !k ? a.tajuk : a.j === "K" || a.tajuk.indexOf("مد ") === 0 ? k : a.tajuk.indexOf(k) >= 0 ? a.tajuk : a.tajuk + " (" + k + ")" });
+    }); }); });
+    return o.sort(function (a, b) { return a.t - b.t || a.m - b.m || a.b - b.b; });
+  }
+  function dermaSivik(l) { var x = S.sivik[l.t + "-" + l.m] || S.sivik[l.m]; return x && { m: +x.split("-")[0], b: +x.split("-")[1] }; } // RPH asal yang membawa tema sivik minggu itu
+  function penderma(l) { return l.sp.map(function (c) { var x = S.teks[l.t][c]; return x && { m: +x.split("-")[0], b: +x.split("-")[1] }; }).filter(Boolean); }
+  var EKOR = /\nڤڠتاهوان:[\s\S]*$/;
+  var SEMUA_HUKUM = /مد لين دان مد عارض للسكون|مد واجب متصل، مد جائز منفصل دان (?:مد )?صلة طويلة|مد لازم حرفي، مد لازم كلمي دان مد فرق|إظهار شفوي، إخفاء شفوي دان إدغام مثلين/g;
+  function sesuaikan(l, isi, derma) { // isi fail asal -> isi minggu ini
+    var o = Object.assign({}, isi), d = derma || {};
+    o.sk = tapisStandard(o.sk, l); o.sp = tapisStandard(o.sp, l);
+    // ayat bagi setiap standard minggu itu; yang tiada dalam RPH ini diambil daripada RPH lain
+    var tepat = l.sp.map(function (c) { return [o.sp].concat(penderma(l).map(function (a) { return (MENTAH[l.t + "-" + a.m + "-" + a.b] || {}).sp || ""; })).join("\n").split("\n").filter(function (x) { return (x.match(/^\s*(\d\.\d+\.\d+)/) || [])[1] === c; })[0]; }).filter(Boolean); if (tepat.length) o.sp = tepat.join("\n");
+    if (o.catatan) o.catatan = o.catatan.replace(/ · هاري \d\/\d ميڠݢو اين/, "");
+    // Pendidikan Sivik ikut minggu dalam RPT, bukan minggu asal RPH
+    o.objektif = o.objektif.replace(EKOR, "") + ((d.objektif || "").match(EKOR) || [""])[0];
+    ["sivik", "siviknilai", "siviktajuk"].forEach(function (k) { delete o[k]; if (d[k]) o[k] = d[k].replace(/^M\d+ = /, ""); });
+    Object.keys(o).forEach(function (k) {
+      if (l.khas && l.j === "K" && l.tajuk !== l.asal.tajuk) o[k] = o[k].split(l.asal.tajuk).join(l.tajuk);
+      if (l.khas && l.j === "Q" && k !== "sk" && k !== "sp") o[k] = o[k].replace(SEMUA_HUKUM, l.khas); // RPT mengajar satu hukum pada satu masa
+      if (l.khas && l.j === "J" && l.t === "5") o[k] = o[k].replace(/عملن هيدوڤ صيحت|كبوداياءن( \(ايتنيك\))?/g, l.khas);
+    });
+    o.tajuk = l.tajuk; return o;
+  }
   function pelajaran(t, m) { return INDEKS.filter(function (l) { return l.t === t && (!m || l.m === m); }); }
   function namaBidang(l) {
     return l.m === 1 ? "Orientasi" : NAMA[l.j] || (/عقيد/.test(l.bidang) ? "Akidah" : /عباد/.test(l.bidang) ? "Ibadah" : /سير/.test(l.bidang) ? "Sirah" : /ادب|أدب/.test(l.bidang) ? "Adab" : /حديث/.test(l.bidang) ? "Hadis" : "Pendidikan Islam");
   }
   function tapisStandard(s, l) { // fail asal menyenaraikan standard seluruh minggu pada setiap RPH
-    var a = String(s || "").split("\n"), b = a.filter(function (x) { return l.j === "K" ? !/^\s*\d/.test(x) && x.indexOf(l.tajuk) >= 0 : (l.j === "Q" ? /^\s*1\./ : l.j === "J" ? /^\s*7\./ : /^\s*[2-6]\./).test(x); });
+    var a = String(s || "").split("\n"), b = a.filter(function (x) { return l.j === "K" ? !/^\s*\d/.test(x) && x.indexOf(l.asal.tajuk) >= 0 : (l.j === "Q" ? /^\s*1\./ : l.j === "J" ? /^\s*7\./ : /^\s*[2-6]\./).test(x); });
     return (b.length ? b : a).join("\n");
   }
+  var MENTAH = {}; // isi fail asal: "tahun-minggu-bilangan"
   function ambilIsi(perlu) { // perlu: [{t, l}]
-    var mg = {}; perlu.forEach(function (x) { if (!ISI[kunciIsi(x.t, x.l)]) (mg[x.t] = mg[x.t] || {})[x.l.m] = 1; });
+    var mg = {}, baru = perlu.filter(function (x) { return !ISI[kunciIsi(x.t, x.l)]; });
+    function mahu(t, a) { if (a && !MENTAH[t + "-" + a.m + "-" + a.b]) (mg[t] = mg[t] || {})[a.m] = 1; }
+    baru.forEach(function (x) { mahu(x.t, x.l.asal); mahu(x.t, dermaSivik(x.l)); penderma(x.l).forEach(function (a) { mahu(x.t, a); }); });
     var minta = [];
     Object.keys(mg).forEach(function (t) { var m = Object.keys(mg[t]); if (m.length > 3) minta.push({ tahun: t }); else m.forEach(function (n) { minta.push({ tahun: t, minggu: +n }); }); });
     return minta.reduce(function (p, q) {
       return p.then(function () { return U.hantar({ aksi: "bahan", tahun: q.tahun, minggu: q.minggu }); }).then(function (r) {
-        r.bahan.forEach(function (b) {
-          var l = pelajaran(q.tahun, +b[0]).filter(function (x) { return x.b === +b[1]; })[0], o; if (!l) return;
-          o = JSON.parse(selawat(b[2])); o.tajuk = l.tajuk; o.sk = tapisStandard(o.sk, l); o.sp = tapisStandard(o.sp, l); ISI[kunciIsi(q.tahun, l)] = o;
-        });
+        r.bahan.forEach(function (b) { MENTAH[q.tahun + "-" + +b[0] + "-" + +b[1]] = JSON.parse(selawat(b[2])); });
       });
-    }, Promise.resolve());
+    }, Promise.resolve()).then(function () {
+      baru.forEach(function (x) { var a = MENTAH[x.t + "-" + x.l.asal.m + "-" + x.l.asal.b], d = dermaSivik(x.l); if (a) ISI[kunciIsi(x.t, x.l)] = sesuaikan(x.l, a, d && MENTAH[x.t + "-" + d.m + "-" + d.b]); });
+    });
   }
 
   // ---------- Jadual -> slot ----------
@@ -133,9 +163,11 @@
           var tr = iso(hariKe(m, s.h)), a = rek[kunci(tr, k, s.masa)] || { r: {}, u: {} }, cuti = cutiPada(tr);
           return { m: m, no: no, tarikh: tr, hari: HARI[s.h], kelas: k, t: t, masa: s.masa, min: s.min, mula: s.mula, tanda: s.tanda, cuti: cuti, rekod: a.r, ubah: a.u, jalan: a.u.s ? a.u.s === "ya" : !cuti, ls: [] };
         });
-        var jalan = sesi.filter(function (o) { return o.jalan; }), baki = agih(jalan, KE_FAIL[m] ? pelajaran(t, KE_FAIL[m]) : [], t, KE_FAIL[m], ikut[k].map(function (s) { return s.tanda; }).join(""), khusus);
+        var jalan = sesi.filter(function (o) { return o.jalan; }), baki = agih(jalan, ADA[m] ? pelajaran(t, ADA[m]) : [], t, ADA[m], ikut[k].map(function (s) { return s.tanda; }).join(""), khusus);
         lebih[k + "|" + m] = baki;
-        jalan.forEach(function (o) { o.asal = o.ls; var l = o.ubah.l && pelajaran(t).filter(function (y) { return kod(y) === o.ubah.l; }); if (l && l.length) { o.ls = l; o.sambung = false; } });
+        jalan.forEach(function (o) { o.asal = o.ls; var l = o.ubah.l && pelajaran(t).filter(function (y) { return kod(y) === o.ubah.l || y.asal.m + "-" + y.asal.b === o.ubah.l; }); if (l && l.length) o.ubah = Object.assign({}, o.ubah, { l: kod(l[0]) }); if (l && l.length) { o.ls = l.slice(0, 1); o.sambung = false; }
+          // Suntingan lama disimpan dengan rujukan RPH asal; kenali semula jika RPH yang sama
+          var f = o.ubah.f; if (f) o.ls.forEach(function (y) { var a = y.asal.m + "-" + y.asal.b; if (f[a] && !f[kod(y)]) { f = Object.assign({}, f); f[kod(y)] = f[a]; o.ubah = Object.assign({}, o.ubah, { f: f }); } }); });
         hasil = hasil.concat(sesi);
       });
     });
@@ -202,7 +234,7 @@
       '<div class="dua"><label class="medan"><span>Murid hadir</span><input name="_hadir" inputmode="numeric" value="' + esc(r.Hadir || "") + '"></label><label class="medan"><span>Capai objektif</span><input name="_capai" inputmode="numeric" value="' + esc(r.Capai || "") + '"></label></div>' +
       '<p class="kecil rph-ayat" role="status"></p><label class="medan"><span>Tulis sendiri (pilihan)</span><textarea name="_ref" rows="2" placeholder="Biarkan kosong untuk guna ayat di atas">' + esc(r.Refleksi || "") + "</textarea></label></section>" +
       '<details class="rph-ubah"><summary>✏️ Ubah atau tukar RPH ini</summary><label class="medan"><span>Guna RPH lain</span><select name="_l"><option value="">Ikut susunan asal</option>' + pelajaran(o.t).map(function (l) {
-        return '<option value="' + kod(l) + '">Minggu ' + (KE_SEKOLAH[l.m] || l.m) + " · " + esc(namaBidang(l) + " · " + l.tajuk.replace(/\n/g, " ")) + "</option>";
+        return '<option value="' + kod(l) + '">Minggu ' + l.m + " · " + esc(namaBidang(l) + " · " + l.tajuk.replace(/\n/g, " ")) + "</option>";
       }).join("") + '</select><small>Contohnya jika kelas tertinggal atau tajuk perlu diulang.</small></label><div class="rph-medan"></div></details>' +
       '<div class="rph-alat">' + pilihFormat() + "</div>",
       "Simpan", function (f) {
@@ -257,7 +289,7 @@
     U.buka("Masukkan RPH dari Drive", "<p>RPH Pendidikan Islam 2027 Tahun 4, 5 dan 6 akan disalin daripada fail Word dalam Drive ke fail sulit anda. Kerja ini sekali sahaja dan mengambil beberapa minit. Refleksi dan ubahan anda tidak disentuh.</p>", "Masukkan", function (f, lapor) {
       return ["4", "5", "6"].reduce(function (p, t) {
         return p.then(function (r) { lapor("Tahun " + t + "…"); return U.hantar({ aksi: "import", tahun: t, op: op + t }, 330000); });
-      }, Promise.resolve()).then(function (r) { ISI = {}; U.selesai(r, false, "RPH setahun sudah dimasukkan"); });
+      }, Promise.resolve()).then(function (r) { ISI = {}; MENTAH = {}; U.selesai(r, false, "RPH setahun sudah dimasukkan"); });
     });
   }
 
@@ -281,9 +313,9 @@
         return kepala + '<button class="item rph' + (o.jalan ? "" : " cuti") + '" data-i="' + semua.indexOf(o) + '"><span class="ic">' + (o.jalan ? "📝" : "🏖️") + '</span><span class="tx"><small>' + esc([o.masa, o.kelas].join(" · ")) + "</small>" +
           (!o.jalan ? "<b>" + esc(o.cuti || "Kelas tidak berjalan") + "</b>" : o.ls.map(function (l) { var u = (o.ubah.f || {})[kod(l)] || {}; return '<b dir="auto">' + esc(u.tajuk || l.tajuk) + '</b><i class="tanda">' + esc(namaBidang(l)) + "</i>"; }).join("") || "<b>Pilih RPH</b>") +
           (o.jalan && o.sambung ? '<i class="tanda">Sambungan</i>' : "") + (o.jalan && siap(o) ? '<i class="tanda ok">Refleksi siap</i>' : "") + (o.jalan && (o.ubah.f || o.ubah.l) ? '<i class="tanda">Diubah</i>' : "") + "</span></button>" + window.MOD.baris(o, semua.indexOf(o));
-      }).join("") + "</div>" + (lebih.length ? '<p class="kecil">ℹ️ Tidak muat dalam jadual minggu ini: ' + lebih.join("; ") + ".</p>" : "") + '<div class="pbd-alat">' + pilihFormat() + '</div><p class="kecil">Sumber isi: RPH 2027 Cikgu2Cikgu dalam Drive anda. Semak dan ubah suai sebelum digunakan.</p>') + '<section class="mod-ruang"></section><div class="group-title">RPH dikongsi (umum)</div>';
+      }).join("") + "</div>" + (lebih.length ? '<p class="kecil">ℹ️ Tidak muat dalam jadual minggu ini: ' + lebih.join("; ") + ".</p>" : "") + '<div class="pbd-alat">' + pilihFormat() + '</div><p class="kecil">Susunan minggu ikut RPT Rozayus. Isi RPH daripada RPH 2027 Cikgu2Cikgu dalam Drive anda. Semak dan ubah suai sebelum digunakan.</p>') + '<section class="mod-ruang"></section><div class="group-title">RPH dikongsi (umum)</div>';
     selepas.insertAdjacentElement("beforebegin", el);
-    window.MOD.papar(el.querySelector(".mod-ruang"), { m: minggu, f: KE_FAIL[minggu] || 0, sesi: ini.filter(function (o) { return o.jalan && o.ls.length && o.ls[0].m === KE_FAIL[minggu]; }), pelajaran: pelajaran });
+    window.MOD.papar(el.querySelector(".mod-ruang"), { m: minggu, f: ADA[minggu] || 0, sesi: ini.filter(function (o) { return o.jalan && o.ls.length && o.ls[0].m === ADA[minggu]; }), pelajaran: pelajaran });
     if (!INDEKS.length) { el.querySelector(".rph-mula").appendChild(U.butang("⬇️ Masukkan RPH dari Drive", "Masukkan RPH dari Drive", "btn-guru", import_)); return; }
     if (!ks.length) return;
     var alat = el.querySelector(".pbd-alat"), sedia = function (ss, fn) {
@@ -401,9 +433,9 @@
   P.word = word;
   window.RPH = {
     set: function (r, x) {
-      if (!r && !x) { REKOD = null; INDEKS = []; ISI = {}; return; } // log keluar: buang semua daripada ingatan
+      if (!r && !x) { REKOD = null; INDEKS = []; ISI = {}; MENTAH = {}; return; } // log keluar: buang semua daripada ingatan
       if (r) REKOD = r;
-      if (x) INDEKS = x.map(function (a) { return { t: a[0], m: +a[1], b: +a[2], j: a[3], bidang: a[4], tajuk: selawat(a[5]) }; });
+      if (x) INDEKS = susun(x.map(function (a) { return { t: a[0], m: +a[1], b: +a[2], j: a[3], bidang: a[4], tajuk: selawat(a[5]) }; }));
     },
     sambung: function (u) { U = u; }, papar: papar, setahun: setahun, hariIni: hariIni, takwim: takwim, pelajaran: pelajaran, petunjuk: petunjuk
   };
