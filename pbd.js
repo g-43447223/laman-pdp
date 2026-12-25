@@ -47,7 +47,8 @@
       return '<label class="tp' + (x || "0") + '"><input type="radio" name="' + n + '" value="' + x + '"' + (x === (nilai || "") ? " checked" : "") + ' aria-label="' + (x ? "TP" + x : "Belum") + '"><b>' + (x || "–") + "</b></label>";
     }).join("") + "</span>";
   }
-  function rubrik(j) { return '<details class="rubrik"><summary>Panduan TP1 hingga TP6</summary><ol>' + RUBRIK[j].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></details>"; }
+  function senaraiTP(a) { return '<details class="rubrik"><summary>Panduan TP1 hingga TP6</summary><ol>' + a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>"; }
+  function rubrik(j) { return senaraiTP(RUBRIK[j]); }
   function namaBidang(b) { return [b[0], b[0]]; }
 
   // ---------- Rekod TP untuk ramai murid sekali gus ----------
@@ -62,7 +63,7 @@
       '<div class="dua">' + medan("Tarikh *", '<input type="date" name="Tarikh" value="' + esc(U.iso(satu.Tarikh || o.tarikh)) + '">') +
       medan("Kaedah", pilih("Kaedah", KAEDAH, satu.Kaedah)) + "</div>" +
       (o.id ? "" : medan("Tugasan / aktiviti", '<input name="Tugasan" value="' + esc(r.Tugasan || "") + '" placeholder="Contoh: Bacaan Surah Al-Kauthar">')) +
-      medan("Standard Pembelajaran", '<input name="Standard" value="' + esc(satu.Standard || "") + '" placeholder="Contoh: 3.1.2" inputmode="decimal">', "Pilihan. Ikut kod dalam DSKP.") +
+      medan("Standard Pembelajaran", '<input name="Standard" value="' + esc(satu.Standard || o.standard || "") + '" placeholder="Contoh: 3.1.2" inputmode="decimal">', "Pilihan. Ikut kod dalam DSKP.") +
       (o.murid.length > 1 ? '<div class="nilai-baris semua"><b>Semua murid</b>' + radio("semua", "") + "</div>" : "") +
       '<div class="nilai"></div>' +
       (o.murid.length === 1 ? medan("Catatan", '<textarea name="Catatan" rows="2">' + esc(lama(o.murid[0], o.bidang).Catatan || "") + "</textarea>") : ""),
@@ -87,7 +88,7 @@
     var f = document.querySelector("dialog.borang form"), kotak = f.querySelector(".nilai");
     function isi() { // tugasan yang sama boleh dinilai dalam lebih daripada satu bidang
       var b = f.elements.Bidang.value;
-      f.querySelector(".rubrik-t").innerHTML = b ? rubrik(jenis(b)) : "";
+      f.querySelector(".rubrik-t").innerHTML = o.kriteria ? senaraiTP(o.kriteria) : b ? rubrik(jenis(b)) : "";
       kotak.innerHTML = o.murid.map(function (m, i) {
         var x = lama(m, b);
         return '<div class="nilai-baris"><b>' + esc(v(m, "Nama Murid")) + "</b>" + radio("tp" + i, x.TP) +
@@ -209,8 +210,10 @@
         var x = ms.map(function (m) { return +terkini(v(m, "ID"), b[0]); }).filter(Boolean), n = x.filter(function (t) { return t >= 3; }).length;
         return "<div><span>" + esc(b[0]) + '</span><span class="jalur">' + [1, 2, 3, 4, 5, 6].map(function (t) { var c = x.filter(function (y) { return y === t; }).length; return c ? '<i class="tp' + t + '" style="flex:' + c + '" title="TP' + t + ": " + c + ' murid">' + c + "</i>" : ""; }).join("") +
           "</span><small>" + (x.length ? n + "/" + x.length + " TP3 ke atas" : "Belum dinilai") + "</small></div>";
-      }).join("") + '</div><div class="pbd-alat"></div>') + '<div class="group-title">Dokumen pentaksiran (umum)</div>';
+      }).join("") + '</div><div class="pbd-alat"></div>');
     selepas.insertAdjacentElement("beforebegin", el);
+    var ins = document.createElement("section"); ins.className = "pbd"; el.insertAdjacentElement("afterend", ins); window.INS.papar(ins);
+    ins.insertAdjacentHTML("afterend", '<div class="group-title">Dokumen pentaksiran (umum)</div>');
     var alat = el.querySelector(".pbd-alat");
     if (alat) {
       alat.appendChild(U.butang("⬇️ Muat turun Excel", "Muat turun rekod kelas", "btn-guru kecil", function () { muatTurun(kelas); }));
@@ -234,6 +237,9 @@
     bidang: BIDANG.map(function (b) { return b[0]; }),
     set: function (d) { D = d || null; }, sambung: function (u) { U = u; }, papar: papar, murid: profil,
     bilTugasan: function (id) { var s = {}; rekod().forEach(function (r) { if (r.TugasanID === id && (r.TP || r.Markah)) s[r.MuridID] = 1; }); return Object.keys(s).length; },
+    sesi: sesi, kelasKini: function () { return kelas; },
+    tpTugasan: function (id, m) { var r = rekod().filter(function (x) { return x.TugasanID === id && x.MuridID === m; })[0]; return (r && r.TP) || ""; },
+    nilaiInstrumen: function (o) { o.murid = muridKelas([o.kelas]); borangNilai(o); },
     pilihKelas: function (k) { if (k) kelas = k; },
     mula: function () { borangNilai({ murid: muridKelas([kelas]), kelas: kelas, bidang: "" }); },
     nilaiTugasan: function (r) {

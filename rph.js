@@ -159,8 +159,10 @@
   function gabung(ss) {
     return ss.map(function (o, i) { return "<div" + (i ? ' class="muka" style="page-break-before:always"' : "") + ">" + jadualHTML(o, o.ls.map(function (l) { return { l: l, h: isi(o, l) }; }), o.rekod, penuhkah()) + "</div>"; }).join("");
   }
-  function word(isi, namaFail) {
-    var s = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>RPH</title><style>@page{size:A4;margin:1.5cm}body{font-family:Arial,sans-serif;font-size:10pt}p{margin:0 0 3pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4pt;vertical-align:top;text-align:left;font-size:10pt}th{width:22%;background:#eee}</style></head><body>' + isi + "</body></html>";
+  function word(isi, namaFail, gaya) {
+    // Word mewariskan page-break pada <div> kepada setiap perenggan di dalamnya, jadi guna satu pemisah sahaja
+    isi = isi.replace(/<div class="([^"]*)muka" style="page-break-before:always">/g, '<p style="margin:0;font-size:1pt"><br clear="all" style="mso-special-character:line-break;page-break-before:always"></p><div>');
+    var s = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Laman PdP</title><style>@page S{size:21cm 29.7cm;margin:1.5cm}div.S{page:S}body{font-family:Arial,sans-serif;font-size:10pt}p{margin:0 0 3pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4pt;vertical-align:top;text-align:left;font-size:10pt}th{background:#eee}' + (gaya || "th{width:22%}") + '</style></head><body><div class="S">' + isi + "</div></body></html>";
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + s], { type: "application/msword" })); a.download = namaFail.replace(/[\\/:*?"<>|]/g, "-") + ".doc"; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
@@ -321,6 +323,7 @@
     return el;
   }
 
+  P.word = word;
   window.RPH = {
     set: function (r, x) {
       if (!r && !x) { REKOD = null; INDEKS = []; ISI = {}; return; } // log keluar: buang semua daripada ingatan

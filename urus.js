@@ -284,7 +284,7 @@
   }
 
   var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu };
-  window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru); window.JADUAL.sambung(alatGuru);
+  window.PBD.sambung(alatGuru); window.RPH.sambung(alatGuru); window.JADUAL.sambung(alatGuru); window.INS.sambung(alatGuru);
 
   // ---------- Masuk ----------
   var bm = document.createElement("button"); bm.className = "btn wide ghost";

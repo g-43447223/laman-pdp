@@ -394,3 +394,16 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 @media print { .hari-ini, .pil-guru { display: none !important; } }
 
 .sandaran { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 2px 16px; padding: 13px 15px; border-radius: 18px; background: rgba(255,255,255,.6); } .sandaran span:first-child { flex: 1 1 210px; } .sandaran small { display: block; margin-top: 3px; color: var(--muted); } .sandaran .btn-guru.kecil { margin: 0; }
+
+/* Instrumen PBD */
+.ins-senarai { padding: 0 10px 10px; }
+.ins-senarai button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 9px 8px; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; }
+.ins-senarai i { flex: none; min-width: 38px; font-style: normal; font-weight: 700; font-size: 13px; color: var(--deep); }
+.ins-senarai b { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.35; } .ins-senarai small { color: var(--muted); font-size: 12.5px; }
+.ins-alat { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; } .ins-alat .btn-guru.kecil { margin: 0; }
+.ins-tp { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .ins-tp > .tp { flex: none; } .ins-tp > div { min-width: 0; } .ins-tp b { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+.ins-s { margin: 7px 0 4px; line-height: 1.55; } .ins-j { font-size: 13.5px; } .ins-j summary { cursor: pointer; padding: 5px 0; font-weight: 600; color: var(--deep); } .ins-j p { margin: 0 0 6px; line-height: 1.55; color: var(--muted); }
+@media print { #cetak .ins-t { margin-bottom: 8px; } #cetak .ins-t th, #cetak .ins-t td { vertical-align: top; font-size: 9.5pt; line-height: 1.4; } #cetak .ins-dok p, #cetak .muka p, #cetak .ins-dok li { font-size: 10.5pt; margin: 5px 0; line-height: 1.5; } #cetak ul { list-style: none; margin: 0; padding: 0; }
+  #cetak .garis { border-bottom: 1px solid #777; margin: 0 0 4px !important; height: 20px; } #cetak .soal { break-inside: avoid; margin-top: 10px; } }
+.ar { font-family: "Times New Roman", "Noto Naskh Arabic", "Geeza Pro", serif; font-size: 1.35em; line-height: 1.6; }
+@media print { #cetak .ar { font-size: 15pt; line-height: 1.4; } }
