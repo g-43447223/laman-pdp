@@ -510,12 +510,12 @@ function folderRPH_() {
   return baru;
 }
 function simpanRPH_(q) {
-  var isi = String(q.isi || ""), asal = String(q.nama || "").replace(/[\\\/:*?"<>|\x00-\x1f]/g, "-").trim().slice(0, 120);
+  var isi = String(q.isi || ""), asal = String(q.nama || "").replace(/[\\\/:*?"<>|\x00-\x1f]/g, "-").replace(/\.pdf$/i, "").trim().slice(0, 120);
   if (!/^RPH Minggu \d{1,2} /.test(asal)) throw new Error("Nama fail RPH tidak sah.");
-  if (isi.slice(0, 5) !== "UEsDB" || isi.length > 8e6) throw new Error("Fail RPH tidak sah.");
-  var f = folderRPH_(), nama = asal + ".docx";
-  for (var i = 2; f.getFilesByName(nama).hasNext() && i < 50; i++) nama = asal + " - versi " + i + ".docx";
-  var b = f.createFile(Utilities.newBlob(Utilities.base64Decode(isi), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", nama));
+  if (isi.slice(0, 7) !== "JVBERi0" || isi.length > 2e7) throw new Error("Fail RPH tidak sah.");
+  var f = folderRPH_(), nama = asal + ".pdf";
+  for (var i = 2; f.getFilesByName(nama).hasNext() && i < 50; i++) nama = asal + " - versi " + i + ".pdf";
+  var b = f.createFile(Utilities.newBlob(Utilities.base64Decode(isi), "application/pdf", nama));
   return { nama: nama, namaFolder: FOLDER_RPH, pautan: "https://drive.google.com/file/d/" + b.getId() + "/view" };
 }
 // Pindah ke Sampah Drive (boleh dipulihkan 30 hari). Hanya fail dalam folder gambar laman ini.

@@ -337,8 +337,8 @@
     var lagi = el.querySelector(".rph-tetap"); lagi.ontoggle = function () { bukaLagi = lagi.open; };
     lagi.querySelector("select").onchange = function (ev) { ingatFormat(ev.target.value); };
     alat.appendChild(U.butang("🖨️ Cetak minggu ini", "Cetak minggu ini", "btn-guru kecil", function () { sedia(ini, P.cetak); }));
-    alat.appendChild(U.butang("📄 Word minggu ini", "Muat turun Word minggu ini", "btn-guru kecil", function () { sedia(ini, function (h) { word(h, "RPH " + nm + " minggu " + minggu); }); }));
-    lagi.querySelector(".mod-dalam").appendChild(U.butang("📚 Word setahun", "Muat turun Word setahun", "btn-guru kecil", function () { sedia(pilihK, function (h) { word(h, "RPH " + nm + " " + SESI); }); }));
+    alat.appendChild(U.butang("📄 Word minggu ini", "Muat turun Word minggu ini", "btn-guru kecil", function () { sedia(ini, function (h) { muatTurun(window.DOCX(h), "RPH " + nm + " minggu " + minggu + ".docx"); }); }));
+    lagi.querySelector(".mod-dalam").appendChild(U.butang("📚 Word setahun", "Muat turun Word setahun", "btn-guru kecil", function () { sedia(pilihK, function (h) { muatTurun(window.DOCX(h), "RPH " + nm + " " + SESI + ".docx"); }); }));
     var hb = U.butang("📤 Hantar RPH minggu ini", "Simpan RPH minggu ini ke Drive untuk Google Classroom", "btn-guru", function () { hantarRPH(semua.filter(function (o) { return o.m === minggu; }), minggu, sedia); });
     alat.insertBefore(hb, alat.firstChild);
     el.querySelector(".rph-nav select").onchange = function (ev) { minggu = +ev.target.value; P.papar(); };
@@ -353,18 +353,18 @@
   // RPH semua kelas minggu itu disimpan ke folder peribadi dalam Drive guru; guru melampirkannya sendiri dalam Classroom.
   function hantarRPH(ss, m, sedia) {
     sedia(ss, function (h) {
-      var a = P.tarikh(iso(hariKe(m, 0))), z = P.tarikh(iso(hariKe(m, 4))), nama = ("RPH Minggu " + m + " (" + a + " - " + z + ") " + P.tetapan("nama_guru")).replace(/[\\/:*?"<>|]/g, "-").trim(), fail = window.DOCX(h);
-      U.beritahu("Menyimpan ke Drive…");
-      baca64(fail).then(function (b) { return U.hantar({ aksi: "failrph", nama: nama, isi: b }); }).then(function (r) { siapHantar(r.fail); }, function (e) {
+      var a = P.tarikh(iso(hariKe(m, 0))), z = P.tarikh(iso(hariKe(m, 4))), nama = ("RPH Minggu " + m + " (" + a + " - " + z + ") " + P.tetapan("nama_guru")).replace(/[\\/:*?"<>|]/g, "-").trim() + ".pdf", fail;
+      window.RPHPDF(h, function (i, n) { U.beritahu("Menyediakan PDF, halaman " + i + "/" + n + "…"); }).then(function (f) { fail = f; U.beritahu("Menyimpan ke Drive…"); return baca64(f); }).then(function (b) { return U.hantar({ aksi: "failrph", nama: nama, isi: b }); }).then(function (r) { siapHantar(r.fail); }, function (e) {
         if (!/Arahan tidak dikenali/.test(e.message)) { U.beritahu(e.message); return; }
         // skrip Google belum dikemas kini: muat turun fail, guru memuat naik sendiri
-        var x = document.createElement("a"); x.href = URL.createObjectURL(fail); x.download = nama + ".docx"; x.click(); setTimeout(function () { URL.revokeObjectURL(x.href); }, 5000); siapHantar(null, nama);
+        muatTurun(fail, nama); siapHantar(null, nama);
       });
     });
   }
+  function muatTurun(fail, nama) { var x = document.createElement("a"); x.href = URL.createObjectURL(fail); x.download = nama.replace(/[\\/:*?"<>|]/g, "-"); x.click(); setTimeout(function () { URL.revokeObjectURL(x.href); }, 5000); }
   function baca64(b) { return new Promise(function (ok, gagal) { var f = new FileReader(); f.onload = function () { ok(f.result.split(",")[1]); }; f.onerror = function () { gagal(new Error("Fail tidak dapat dibaca.")); }; f.readAsDataURL(b); }); }
   function siapHantar(f, nama) {
-    U.buka(f ? "✅ RPH disimpan dalam Drive" : "✅ RPH dimuat turun", '<p><b>' + esc(f ? f.nama : nama + ".docx") + "</b></p><ol><li>Buka Google Classroom dan tugasan RPH minggu ini.</li><li>" +
+    U.buka(f ? "✅ RPH disimpan dalam Drive" : "✅ RPH dimuat turun", '<p><b>' + esc(f ? f.nama : nama) + "</b></p><ol><li>Buka Google Classroom dan tugasan RPH minggu ini.</li><li>" +
       (f ? "Tekan <b>Tambah</b>, kemudian <b>Google Drive</b>.</li><li>Pilih fail di atas dalam folder <b>" + esc(f.namaFolder) + "</b>." : "Tekan <b>Tambah</b>, kemudian <b>Fail</b>.</li><li>Pilih fail di atas daripada <b>Muat turun</b>.") +
       "</li><li>Tekan <b>Hantar</b>.</li></ol>" + (f ? '<p><a href="' + esc(f.pautan) + '" target="_blank" rel="noopener">👁️ Semak fail dahulu</a></p>' : ""), "Buka Google Classroom", function () { window.open("https://classroom.google.com/", "_blank", "noopener"); });
   }
