@@ -190,7 +190,7 @@
     kod: function () { return ELEMEN[aktif].kod; },
     kelasDipilih: function () { return pilihan[ELEMEN[aktif].kod] || ""; },
     kelasBaris: kelasBaris, tarikh: tarikh, tetapan: function (k) { return T[k] || ""; }, namaTahun: namaTahun,
-    papar: function () { paparPanel(); }, keKandungan: keKandungan,
+    papar: function () { paparPanel(); }, paparSemua: function () { paparSemua(); }, keKandungan: keKandungan,
     status: setStatus,
     guna: function (data, semua) {
       D = data; sumber = "sheet"; masaKemas = new Date().toISOString();
@@ -279,10 +279,10 @@
         "</div></article>";
     }).join("");
     $("#tabs").innerHTML = ELEMEN.map(function (e, i) {
-      return '<button class="tab" data-i="' + i + '">' + esc(e.namaTab) + "</button>";
+      return '<button class="tab" data-i="' + i + '">' + esc(namaTab(e)) + "</button>";
     }).join("");
     $("#menuList").innerHTML = ELEMEN.map(function (e, i) {
-      return '<button data-i="' + i + '">' + e.ikon + " " + esc(e.namaTab) + "</button>";
+      return '<button data-i="' + i + '">' + (e.kod === "profil" && modGuru() ? "🏠" : e.ikon) + " " + esc(namaTab(e)) + "</button>";
     }).join("");
   }
 
@@ -368,6 +368,9 @@
       '<div class="t"><b>' + esc(v(r, "Tajuk")) + "</b><small>" + esc([v(r, "Kelas"), tarikh(v(r, "Tarikh"))].filter(Boolean).join(" · ")) + "</small></div></button>";
   }
 
+  var DSKP_PRA = { Tahun: "Prasekolah", Tajuk: "Dokumen Kurikulum Prasekolah 2026", Catatan: "KPM · Pendidikan Islam bermula di halaman 67", Pautan: "https://drive.google.com/file/d/1JgZwOs4yL6VH6UrnuMkhSmFx56kJ0BiZ/view" };
+  function modGuru() { return document.body.classList.contains("guru-on"); }
+  function namaTab(e) { return e.kod === "profil" && modGuru() ? "Hari Ini" : e.namaTab; } // selepas log masuk, tab pertama ialah ruang kerja guru
   var PAPAR = {
     profil: function () {
       var info = [["Jawatan", T.jawatan], ["Mata Pelajaran", T.mata_pelajaran], ["Sekolah", T.sekolah],
@@ -382,7 +385,10 @@
         (kelas.length ? '<div class="group-title">Kelas yang diajar</div><div class="chips">' +
           kelas.map(function (k) { return '<span class="chip">' + esc(k) + "</span>"; }).join("") + "</div>" : "");
     },
-    dskp: function () { return dokumen("DSKP", D.DSKP || [], "Tahun", "📘"); },
+    dskp: function () { // dokumen prasekolah KPM sentiasa ada, kecuali guru sudah memasukkan sendiri dalam Sheet
+      var rows = D.DSKP || [], pra = rows.some(function (r) { return /pra/i.test(v(r, "Tahun") + v(r, "Tajuk")); });
+      return dokumen("DSKP", pra ? rows : [DSKP_PRA].concat(rows), "Tahun", "📘");
+    },
     rpt: function () { return dokumen("RPT", D.RPT || [], "Tahun", "🗓️"); },
     pentaksiran: function () { return cipKelas(D.Pentaksiran || []) + dokumen("Pentaksiran", D.Pentaksiran || [], "Kelas", "📊"); },
     rph: function () {
@@ -451,11 +457,11 @@
   };
 
   function paparPanel() {
-    var e = ELEMEN[aktif];
+    var e = ELEMEN[aktif]; $("#panel").dataset.ruang = e.kod;
     $("#desc").textContent = e.penerangan;
-    $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
+    $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.kod === "profil" && modGuru() ? "Tetapan dan sandaran" : e.tajukP) +
       "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" +
-      (T.notis ? '<p class="contoh">' + nl(T.notis) + "</p>" : "") + PAPAR[e.kod]();
+      (T.notis ? '<p class="contoh">' + nl(T.notis) + "</p>" : "") + '<div class="isi-awam">' + PAPAR[e.kod]() + "</div>";
     if (e.kod === "rpt" && window.MOD && window.RPH) window.MOD.rpt($("#panel"));
     if (window.PDP.hias) window.PDP.hias(e.kod);
     var k = pilihan[e.kod];
@@ -492,7 +498,8 @@
 
   // Bawa pembaca ke permulaan kandungan tab. Tanpa "paksa": hanya jika sudah skrol melepasinya.
   function keKandungan(paksa) {
-    var y = $("#desc").getBoundingClientRect().top + window.scrollY - document.querySelector(".tabs").offsetHeight - 22;
+    var mula = $("#desc").offsetHeight ? $("#desc") : document.querySelector(".hari-ini") || $("#panel");
+    var y = mula.getBoundingClientRect().top + window.scrollY - document.querySelector(".tabs").offsetHeight - 22;
     if (paksa || window.scrollY > y) window.scrollTo({ top: y, behavior: "instant" });
   }
 
@@ -515,7 +522,7 @@
     car.addEventListener("scroll", function () {
       clearTimeout(tunggu);
       tunggu = setTimeout(function () {
-        if (Date.now() - skrolProgram < 800) return;
+        if (Date.now() - skrolProgram < 800 || !car.clientWidth) return; // tersembunyi dalam Mod Guru
         var tengah = car.scrollLeft + car.clientWidth / 2, best = 0, jarak = 1e9;
         document.querySelectorAll(".card").forEach(function (c, j) {
           var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - tengah);

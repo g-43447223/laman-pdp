@@ -431,3 +431,6 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .pra-t { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; } .pra-t td { border: 1px solid rgba(0,0,0,.35); padding: 6px 4px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; } .pra-solat { max-width: 100%; }
 .slaid .pra-slaid .pra-g { font-size: min(34vh, 30vw) !important; line-height: 1.2; } .slaid .pra-slaid .pra-solat { width: min(46vh, 60vw); height: min(46vh, 60vw); }
 @media print { #cetak .pra-t tr { break-inside: avoid; } #cetak .pra-t td { text-align: center; vertical-align: middle; padding: 2px 4px; } #cetak .pra-t .ar { line-height: 1.3; } }
+/* Mod Guru: ruang kerja sahaja. Poster, aluan, notis, maklumat profil dan kaki laman untuk pelawat disembunyikan */
+.guru-on .hero, .guru-on .desc, .guru-on .footer, .guru-on .panel > .contoh, .guru-on [data-ruang="profil"] .isi-awam { display: none; }
+.guru-on main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); } .guru-on .panel { margin-top: 16px; } .guru-on .lipat { margin-top: 22px; } .guru-on .lipat .bar-guru { margin: 4px 12px 12px; } .guru-on .lipat .isi-awam { padding: 0 12px 12px; }

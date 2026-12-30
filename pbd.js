@@ -219,7 +219,6 @@
       }).join("") + '</div><div class="pbd-alat"></div>');
     selepas.insertAdjacentElement("beforebegin", el);
     var ins = document.createElement("section"); ins.className = "pbd"; el.insertAdjacentElement("afterend", ins); window.INS.papar(ins);
-    ins.insertAdjacentHTML("afterend", '<div class="group-title">Dokumen pentaksiran (umum)</div>');
     var alat = el.querySelector(".pbd-alat");
     if (alat) {
       alat.appendChild(U.butang("⬇️ Muat turun Excel", "Muat turun rekod kelas", "btn-guru kecil", function () { muatTurun(kelas); }));

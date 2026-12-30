@@ -348,7 +348,7 @@
   function hariIni(tunjuk) {
     var utama = document.querySelector("main"), hero = utama.querySelector(".hero"), lama = utama.querySelector(".hari-ini"), sebelum = hero.getBoundingClientRect().top;
     if (lama) lama.remove();
-    if (tunjuk && REKOD) utama.insertBefore(binaHariIni(), hero);
+    if (tunjuk && REKOD) utama.insertBefore(binaHariIni(), utama.querySelector("#panel"));
     // kandungan yang sedang dibaca tidak melompat apabila bahagian ini keluar atau hilang
     var beza = hero.getBoundingClientRect().top - sebelum; if (beza && sebelum < 0) window.scrollBy({ top: beza, behavior: "instant" });
   }
@@ -390,7 +390,6 @@
     });
     if (!J.some(function (r) { return P.kelasBaris(r).some(function (k) { return tahunKelas(k) === "P"; }); })) o.push({ id: "jadual2027", t: "<b>Jadual 2027 anda sudah sedia:</b> 30 waktu seminggu, termasuk Prasekolah Ibnu Sina. Semak dan simpan untuk menggantikan jadual lama.", b: [["✅ Semak dan pasang", window.JADUAL.pasang2027], ["Tidak perlu", null]] });
     else {
-      if (!(D.DSKP || []).some(function (r) { return /pra/i.test(v(r, "Tahun")); })) o.push({ id: "dskp-pra", t: "<b>Kurikulum Prasekolah 2026</b> belum ada dalam tab DSKP.", b: [["✅ Tambah dokumen KPM", terus({ aksi: "tambah", tab: "DSKP", senarai: [{ Tahun: "Prasekolah", Tajuk: "Dokumen Kurikulum Prasekolah 2026", Pautan: window.PRA.sumber, Catatan: "Sumber: Bahagian Pembangunan Kurikulum, KPM. Pendidikan Islam bermula di halaman 67" }] }, "Kurikulum Prasekolah ditambah")], ["Tidak perlu", null]] });
       if (P.tetapan("mata_pelajaran") === "Pendidikan Islam Tahun 4, 5 & 6") o.push({ id: "mp-pra", t: "<b>Profil masih menyebut Tahun 4, 5 & 6.</b> Jadual anda sekarang Prasekolah, Tahun 5 dan Tahun 6.", b: [["✅ Kemas kini profil", terus({ aksi: "tetapan", data: { mata_pelajaran: "Pendidikan Islam Prasekolah, Tahun 5 & 6" } }, "Profil dikemas kini")], ["Kekalkan", null]] });
       var sisa = (D.Kelas || []).filter(function (r) { var k = v(r, "Kelas"); return r._r && k && !["Jadual", "RPH", "HasilKerja", "Pentaksiran"].some(function (tab) { return (D[tab] || []).some(function (x) { return P.kelasBaris(x).indexOf(k) >= 0; }); }) && !(D.Murid || []).some(function (m) { return v(m, "Kelas") === k; }); });
       if (sisa.length) o.push({ id: "sisa:" + sisa.map(function (r) { return v(r, "Kelas"); }).join(), t: "<b>Kelas yang tiada dalam jadual:</b> " + esc(sisa.map(function (r) { return v(r, "Kelas"); }).join(", ")) + ". Tiada murid atau rekod di dalamnya.", b: [["🧹 Lihat dan buang", function () { buangContoh(sisa.map(function (r) { return { tab: "Kelas", r: r }; }), "", "Buang kelas lama?"); }], ["Kekalkan", null]] });

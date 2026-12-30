@@ -68,7 +68,7 @@
   function keluar(senyap) {
     if (!senyap) hantar({ aksi: "keluar" }).catch(function () {});
     token = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
-    penunjuk(""); sandaran = null; sandarStatus = ""; window.PBD.set(null); window.RPH.set(null); window.RPH.hariIni(false); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.papar();
+    penunjuk(""); sandaran = null; sandarStatus = ""; window.PBD.set(null); window.RPH.set(null); window.RPH.hariIni(false); delete P.data().Murid; P.muat = null; P.hias = null; butangMenu(); P.paparSemua();
     if (senyap) { if (d.open) d.close(); beritahu("Sesi tamat. Sila masuk semula."); }
     document.querySelector("#btnReload").click();
   }
@@ -241,6 +241,12 @@
     b.addEventListener("keyup", function (ev) { if (ev.key === " ") ev.preventDefault(); });
     return b;
   }
+  var awamBuka = {}; // senarai yang dilihat pelawat: dilipat di hujung tab supaya alat guru sahaja yang kelihatan
+  function lipatAwam(kod, panel, bar) {
+    var isi = panel.querySelector(".isi-awam"), x = document.createElement("details"), n = isi.querySelectorAll("[data-r]").length;
+    x.className = "cls lipat"; x.open = !!awamBuka[kod]; x.innerHTML = "<summary>👁️ <span>" + (kod === "rph" ? "RPH" : "Dokumen") + ' untuk paparan umum</span><span class="n">' + n + " dokumen</span></summary>";
+    x.addEventListener("toggle", function () { awamBuka[kod] = x.open; }); x.appendChild(bar); x.appendChild(isi); panel.appendChild(x); terapung.hidden = kod === "rph" || terapung.hidden;
+  }
   var mata = null; // pemerhati butang tambah
   function hias(kod) {
     var panel = document.querySelector("#panel"), bar = document.createElement("div"), tab = TAB_KOD[kod];
@@ -255,7 +261,7 @@
     terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false; if (mata) mata.disconnect();
 
     if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
-    else if (kod === "rph" && window.RPH.setahun().sesi.length) terapung.hidden = true; // senarai RPH setahun yang utama di sini
+    else if (kod === "rph" || kod === "profil") terapung.hidden = true; // senarai RPH setahun yang utama di sini
     else { terapung.hidden = true; mata = new IntersectionObserver(function (e) { if (token) terapung.hidden = e[e.length - 1].isIntersecting; }, { rootMargin: "-60px 0px 0px 0px" }); mata.observe(bar.firstChild); }
     if (kod === "jadual") bar.appendChild(butang("📷 Baca dari gambar", "Baca jadual dari gambar", "btn-guru gambar", window.JADUAL.mula));
     if (kod === "rph") window.RPH.papar(bar);
@@ -281,6 +287,7 @@
         borang("HasilKerja", null, { Unit: u.dataset.unit, Kelas: P.kelasDipilih() || v(pertama, "Kelas") });
       }));
     });
+    if (kod === "rph" || kod === "pentaksiran") lipatAwam(kod, panel, bar);
   }
 
   var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu, borang: borang };
@@ -299,13 +306,13 @@
   kunciAtas.onclick = bm.onclick = function () {
     document.querySelector("#menuBackdrop").click();
     if (token) { keluar(); beritahu("Sudah keluar"); return; }
-    buka("Mod Guru", '<p>Untuk guru sahaja. Selepas masuk, butang tambah, edit dan padam akan keluar di setiap tab.</p>' +
+    buka("Mod Guru", '<p>Untuk guru sahaja. Selepas masuk, hanya ruang kerja guru dipaparkan.</p>' +
       '<label class="medan"><span>Kata laluan</span><input type="password" name="kata" autocomplete="current-password"></label>', "Masuk", function (f) {
       return hantar({ aksi: "masuk", kata: f.elements.kata.value }).then(function (r) {
         token = r.token; try { localStorage.setItem(KUNCI, token); } catch (e) {}
         return hidup();
       }).then(function () {
-        beritahu("Mod Guru aktif. Tekan ＋ untuk menambah.");
+        beritahu("Mod Guru aktif");
         setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
       });
     });
