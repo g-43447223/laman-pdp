@@ -97,16 +97,18 @@
   }
 
   // ---------- Senarai di tab Pentaksiran ----------
+  var bukaIns = false;
   function lukis(el) {
     var I = window.INSTRUMEN, semua = murid(kelasTahun(tahun)), kump = {};
     I[tahun].forEach(function (x, i) { var b = x.kum || BAB[+x.k[0]]; (kump[b] = kump[b] || []).push(i); });
-    el.innerHTML = '<div class="group-title">Instrumen PBD ikut topik 🔒 guru sahaja</div><div class="chips">' + Object.keys(I).map(function (t) { return '<button class="chip' + (t === tahun ? " on" : "") + '" data-t="' + t + '">' + P.namaTahun(t) + "</button>"; }).join("") + "</div>" +
-      '<p class="kecil">Tekan topik untuk melihat soalan, mencetak atau merekod TP.</p>' + Object.keys(kump).map(function (b) {
+    el.innerHTML = '<details class="cls ins-lipat"' + (bukaIns ? " open" : "") + '><summary>📋 <span>Instrumen PBD ikut topik</span></summary><div class="pbd-dalam"><div class="chips">' + Object.keys(I).map(function (t) { return '<button class="chip' + (t === tahun ? " on" : "") + '" data-t="' + t + '">' + P.namaTahun(t) + "</button>"; }).join("") + "</div>" +
+      Object.keys(kump).map(function (b) {
         return '<details class="cls" data-b="' + b + '"' + (bukaan[b] ? " open" : "") + "><summary>📋 <span>" + b + '</span><span class="n">' + kump[b].length + ' topik</span></summary><div class="ins-senarai">' + kump[b].map(function (i) {
           var x = I[tahun][i], n = window.PBD.bilTugasan(id(tahun, x));
           return '<button data-i="' + i + '"><i>' + x.k + "</i><span><b>" + esc(nama(x)) + "</b><small>" + (n ? "✅ " + n + (semua.length ? "/" + semua.length : "") + " murid dinilai" : "Belum dinilai") + "</small></span></button>";
         }).join("") + "</div></details>";
-      }).join("") + '<div class="pbd-alat"></div>';
+      }).join("") + '<div class="pbd-alat"></div></div></details>';
+    var lip = el.querySelector(".ins-lipat"); lip.addEventListener("toggle", function () { bukaIns = lip.open; });
     var alat = el.querySelector(".pbd-alat");
     [["⬇️ Semua instrumen guru " + P.namaTahun(tahun), dokGuru, "Instrumen PBD "], ["⬇️ Semua lembaran murid " + P.namaTahun(tahun), dokMurid, "Lembaran murid PBD "]].forEach(function (b) {
       alat.appendChild(U.butang(b[0], b[0].slice(3) + " dalam Word", "btn-guru kecil", function () { word(bungkus(I[tahun].map(function (x) { return b[1](tahun, x); })), b[2] + P.namaTahun(tahun)); U.beritahu("Fail Word dimuat turun"); }));

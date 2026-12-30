@@ -309,19 +309,20 @@
   }
 
   // ---------- Bahagian dalam tab RPH ----------
+  var bukaMinggu = false;
   function papar(el, o) { // o: {m: minggu persekolahan, f: minggu yang sama, 0 jika cuti penuh, sesi: kelas yang berjalan minggu itu, pelajaran}
     var ks = []; o.sesi.forEach(function (x) { var k = ks.filter(function (y) { return y.k === x.kelas; })[0]; if (!k) ks.push(k = { k: x.kelas, t: x.t, s: [] }); k.s.push(x); }); if (!tahun) tahun = ks.length ? ks[0].t : "4";
-    el.innerHTML = '<div class="group-title">Modul dan latihan minggu ' + o.m + ' 🔒 guru sahaja</div><p class="kecil">Memuatkan…</p>';
+    el.innerHTML = '<p class="kecil">Memuatkan modul…</p>';
     muat(["4", "5", "6"]).then(function () {
       if (!el.isConnected) return; ks.forEach(function (k) { k.c = ajarKelas(k.s, o.pelajaran(k.t)); if (!k.c.length) k.c = null; });
-      el.innerHTML = '<div class="group-title">Modul dan latihan minggu ' + o.m + " 🔒 guru sahaja</div>" + (!ks.length ? '<p class="kecil">🏖️ Tiada kelas berjalan minggu ini, jadi tiada latihan.</p>' : ks.map(function (k, i) {
+      el.innerHTML = '<details class="cls mod-minggu"' + (bukaMinggu ? " open" : "") + "><summary>✏️ <span>Modul dan latihan minggu " + o.m + '</span><span class="n">' + ks.length + ' kelas</span></summary><div class="mod-dalam">' + (!ks.length ? '<p class="kecil">🏖️ Tiada kelas berjalan minggu ini, jadi tiada latihan.</p>' : ks.map(function (k, i) {
         return '<div class="mod-kad"><b>' + esc(k.k) + "</b><p>" + esc(namaMinggu(k.t, o.f, k.c)) + '</p><div class="mod-baris">' + (o.f > 1 && !ulang(k.t, o.f) ? '<button data-mod="modul" data-i="' + i + '">📚 Modul</button>' : "") + '<button data-mod="latih" data-i="' + i + '">✏️ Latihan</button></div></div>';
       }).join("") + '<div class="mod-baris"><button data-mod="semua">🖨️ Cetak latihan ' + (ks.length > 1 ? "semua kelas" : esc(ks[0].k)) + '</button><button data-mod="word">⬇️ Word minggu ini</button></div>') +
-        '<details class="cls mod-topik"' + (bukaSemua ? " open" : "") + '><summary>📚 <span>Semua modul ikut topik</span><span class="n">Pra, T4, T5, T6</span></summary><div class="mod-isi"></div></details>';
+        '</div></details><details class="cls mod-topik"' + (bukaSemua ? " open" : "") + '><summary>📚 <span>Semua modul ikut topik</span><span class="n">Pra, T4, T5, T6</span></summary><div class="mod-isi"></div></details>';
       function lukisTopik() {
         el.querySelector(".mod-isi").innerHTML = '<div class="chips">' + ["P", "4", "5", "6"].map(function (t) { return '<button class="chip' + (t === tahun ? " on" : "") + '" data-mod="tahun" data-t="' + t + '">' + P.namaTahun(t) + "</button>"; }).join("") + '</div><div class="ins-senarai">' + (tahun === "P" ? window.PRA.senarai().map(function (l, i) { return '<button data-mod="pra" data-i="' + i + '"><i>M' + l.m + "</i><span><b>" + esc(l.tajuk) + "</b><small>" + esc(l.nb) + "</small></span></button>"; }).join("") : window.INSTRUMEN[tahun].map(function (x) { return '<button data-mod="topik" data-k="' + x.k + '"><i>' + x.k + "</i><span><b>" + esc(window.INS.nama(x)) + "</b></span></button>"; }).join("")) + "</div>";
       }
-      lukisTopik(); el.querySelector("details").ontoggle = function (ev) { bukaSemua = ev.target.open; };
+      lukisTopik(); el.querySelector(".mod-topik").ontoggle = function (ev) { bukaSemua = ev.target.open; }; el.querySelector(".mod-minggu").ontoggle = function (ev) { bukaMinggu = ev.target.open; };
       function semuaDok() { return ks.map(function (k) { return dokLatihan(k.t, o.f, o.m, k.c, k.k); }); }
       el.onclick = function (ev) {
         var b = ev.target.closest("button[data-mod]"); if (!b) return; ev.stopPropagation(); var j = b.dataset.mod, t = b.dataset.t, k = ks[b.dataset.i];
@@ -354,7 +355,7 @@
           return kep + ["1", "23456", "7"].map(function (d) { return "<td>" + sel(ks.filter(function (c) { return d.indexOf(c[0]) >= 0; }), w.f) + (d === "1" && kh ? "<small>Khatam: " + arab(kh) + "</small>" : "") + "</td>"; }).join("") + "</tr>";
         }).join("") + "</table>";
       }
-      ruang.innerHTML = '<div class="group-title">RPT 2027 minggu demi minggu</div><p class="kecil">Susunan topik ikut RPT Rozayus Academy di atas. RPH, slaid Ajar dan latihan mengikut jadual ini. Tarikh ikut kalendar 2027 Kumpulan B. Prasekolah disusun oleh laman ini berdasarkan Kurikulum Prasekolah 2026 KPM.</p>' + ["P", "4", "5", "6"].map(function (t) {
+      ruang.innerHTML = '<div class="group-title">RPT 2027 minggu demi minggu</div><p class="kecil">Tahun 4 hingga 6 ikut RPT Rozayus Academy. Prasekolah disusun oleh laman ini daripada kurikulum KPM 2026.</p>' + ["P", "4", "5", "6"].map(function (t) {
         return '<details class="cls" data-t="' + t + '"><summary>🗓️ <span>' + P.namaTahun(t) + '</span><span class="n">' + W.length + ' minggu</span></summary><div class="rpt-isi"></div></details>';
       }).join("");
       [].forEach.call(ruang.querySelectorAll("details"), function (d) { d.addEventListener("toggle", function () { var i = d.querySelector(".rpt-isi"), t = d.dataset.t; if (!d.open || i.innerHTML) return;

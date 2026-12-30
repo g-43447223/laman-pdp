@@ -175,6 +175,7 @@
   function tutup() { document.querySelector("dialog.borang").close(); }
 
   // ---------- Cetak & muat turun ----------
+  var bukaAnalisis = false;
   function cetak(html) {
     var c = document.createElement("div"); c.id = "cetak"; c.innerHTML = html; document.body.appendChild(c); document.body.classList.add("cetak-on");
     var siap = function () { document.body.classList.remove("cetak-on"); c.remove(); window.removeEventListener("afterprint", siap); };
@@ -204,26 +205,27 @@
     if (!D) return false;
     var ks = semuaKelas(); if (ks.indexOf(kelas) < 0) kelas = ks.filter(function (k) { return muridKelas([k]).length; })[0] || ks[0] || "";
     var BIDANG = bidangKelas(kelasPra(kelas)), ms = muridKelas([kelas]), el = document.createElement("section"); el.className = "pbd";
-    el.innerHTML = '<div class="group-title">Rekod PBD murid 🔒 guru sahaja</div><div class="chips">' + ks.map(function (k) { return '<button class="chip' + (k === kelas ? " on" : "") + '" data-kelas-pbd="' + esc(k) + '">' + esc(k) + "</button>"; }).join("") + "</div>" +
+    el.innerHTML = '<div class="group-title">Rekod PBD murid</div><div class="chips">' + ks.map(function (k) { return '<button class="chip' + (k === kelas ? " on" : "") + '" data-kelas-pbd="' + esc(k) + '">' + esc(k) + "</button>"; }).join("") + "</div>" +
       (!ms.length ? '<div class="empty">Belum ada murid dalam kelas ini. Tambah nama di tab <b>Kelas</b> dahulu.</div>' :
-      '<p class="kecil">Tekan <b>nama bidang</b> untuk rekod seluruh kelas, <b>petak</b> untuk seorang murid, atau <b>nama murid</b> untuk profil penuh.</p>' +
+      '<p class="kecil">Tekan <b>nama bidang</b> untuk seluruh kelas, atau <b>petak</b> untuk seorang murid.</p>' +
       '<div class="pbd-skrol"><table class="pbd-t"><thead><tr><th>Murid</th>' + BIDANG.map(function (b, i) { return '<th><button data-b="' + i + '" title="' + esc(b[0]) + '">' + (b[0].indexOf("Al-Quran") === 0 ? "<small>Al-Quran</small>" : "") + b[1] + "</button></th>"; }).join("") + '<th><button data-b="s">TP<small>Keseluruhan</small></button></th></tr></thead><tbody>' +
       ms.map(function (m, i) {
         var id = v(m, "ID");
         return '<tr><th><button data-m="' + i + '">' + esc(v(m, "Nama Murid")) + "</button></th>" + BIDANG.map(function (b, j) { return '<td><button data-m="' + i + '" data-j="' + j + '" aria-label="' + esc(v(m, "Nama Murid") + ", " + b[0]) + '">' + pil(terkini(id, b[0])) + "</button></td>"; }).join("") +
           '<td><button data-m="' + i + '" aria-label="Keseluruhan">' + pil(tpAkhir(id)) + "</button></td></tr>";
-      }).join("") + '</tbody></table></div><div class="group-title">Analisis ' + esc(kelas) + '</div><div class="analisis">' + BIDANG.map(function (b) {
+      }).join("") + '</tbody></table></div><details class="cls analisis-lipat"' + (bukaAnalisis ? " open" : "") + '><summary>📈 <span>Analisis ' + esc(kelas) + '</span></summary><div class="analisis">' + BIDANG.map(function (b) {
         var x = ms.map(function (m) { return +terkini(v(m, "ID"), b[0]); }).filter(Boolean), n = x.filter(function (t) { return t >= 3; }).length;
         return "<div><span>" + esc(b[0]) + '</span><span class="jalur">' + (BIDANG === BIDANG_PRA ? [1, 2, 3] : [1, 2, 3, 4, 5, 6]).map(function (t) { var c = x.filter(function (y) { return y === t; }).length; return c ? '<i class="tp' + t + '" style="flex:' + c + '" title="TP' + t + ": " + c + ' murid">' + c + "</i>" : ""; }).join("") +
           "</span><small>" + (x.length ? n + "/" + x.length + (BIDANG === BIDANG_PRA ? " TP3" : " TP3 ke atas") : "Belum dinilai") + "</small></div>";
-      }).join("") + '</div><div class="pbd-alat"></div>');
+      }).join("") + '</div></details><div class="pbd-alat"></div>');
+    var an = el.querySelector(".analisis-lipat"); if (an) an.ontoggle = function () { bukaAnalisis = an.open; };
     selepas.insertAdjacentElement("beforebegin", el);
     var ins = document.createElement("section"); ins.className = "pbd"; el.insertAdjacentElement("afterend", ins); window.INS.papar(ins);
     var alat = el.querySelector(".pbd-alat");
     if (alat) {
       alat.appendChild(U.butang("⬇️ Muat turun Excel", "Muat turun rekod kelas", "btn-guru kecil", function () { muatTurun(kelas); }));
       alat.appendChild(U.butang("🖨️ Cetak kelas", "Cetak rekod kelas", "btn-guru kecil", function () {
-        var j = jadual(kelas); cetak(kepala("Rekod PBD " + kelas) + "<table>" + j.map(function (r, i) { return "<tr>" + r.map(function (x) { return i ? "<td>" + esc(x || "–") + "</td>" : "<th>" + esc(x) + "</th>"; }).join("") + "</tr>"; }).join("") + "</table>" + kaki());
+        var j = jadual(kelas); cetak(kepala("Rekod PBD " + kelas) + '<table class="kelas-t">' + j.map(function (r, i) { return "<tr>" + r.map(function (x) { return i ? "<td>" + esc(x || "–") + "</td>" : "<th>" + esc(x) + "</th>"; }).join("") + "</tr>"; }).join("") + "</table>" + kaki());
       }));
     }
     el.onclick = function (ev) {

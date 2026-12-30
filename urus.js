@@ -245,24 +245,22 @@
   function lipatAwam(kod, panel, bar) {
     var isi = panel.querySelector(".isi-awam"), x = document.createElement("details"), n = isi.querySelectorAll("[data-r]").length;
     x.className = "cls lipat"; x.open = !!awamBuka[kod]; x.innerHTML = "<summary>👁️ <span>" + (kod === "rph" ? "RPH" : "Dokumen") + ' untuk paparan umum</span><span class="n">' + n + " dokumen</span></summary>";
-    x.addEventListener("toggle", function () { awamBuka[kod] = x.open; }); x.appendChild(bar); x.appendChild(isi); panel.appendChild(x); terapung.hidden = kod === "rph" || terapung.hidden;
+    x.addEventListener("toggle", function () { awamBuka[kod] = x.open; }); x.appendChild(bar); x.appendChild(isi); panel.appendChild(x);
   }
-  var mata = null; // pemerhati butang tambah
+  var ubahKod = ""; // tab yang sedang dalam mod edit atau padam
   function hias(kod) {
     var panel = document.querySelector("#panel"), bar = document.createElement("div"), tab = TAB_KOD[kod];
-    bar.className = "bar-guru"; window.RPH.hariIni(kod === "profil");
+    bar.className = "bar-guru"; window.RPH.hariIni(kod === "hariini");
+    if (kod === "hariini") { terapung.hidden = true; ubahKod = ""; return; }
     if (kod === "profil") bar.appendChild(butang("✏️ Edit profil & sekolah", "Edit profil dan sekolah", "btn-guru", editProfil));
     else bar.appendChild(butang("＋ Tambah " + BORANG[tab].nama, "Tambah " + BORANG[tab].nama, "btn-guru", function () {
       var k = P.kelasDipilih(); borang(tab, null, k ? { Kelas: k } : null);
     }));
     panel.querySelector(".panel-head").insertAdjacentElement("afterend", bar);
     if (kod === "profil" && sandaran) { var sd = document.createElement("div"); sd.className = "sandaran"; bar.insertAdjacentElement("afterend", sd); paparSandaran(); }
-    // salinan terapung: keluar hanya apabila butang asal di luar skrin
-    terapung.textContent = bar.textContent; terapung.onclick = function () { bar.firstChild.click(); }; terapung.hidden = false; if (mata) mata.disconnect();
-
-    if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
-    else if (kod === "rph" || kod === "profil") terapung.hidden = true; // senarai RPH setahun yang utama di sini
-    else { terapung.hidden = true; mata = new IntersectionObserver(function (e) { if (token) terapung.hidden = e[e.length - 1].isIntersecting; }, { rootMargin: "-60px 0px 0px 0px" }); mata.observe(bar.firstChild); }
+    // butang terapung hanya untuk kerja yang paling kerap: rekod TP
+    terapung.hidden = true; if (ubahKod !== kod) ubahKod = ""; panel.classList.toggle("ubah", !!ubahKod);
+    if (kod === "pentaksiran" && window.PBD.papar(bar)) { terapung.hidden = false; terapung.textContent = "＋ Rekod TP"; terapung.onclick = window.PBD.mula; }
     if (kod === "jadual") bar.appendChild(butang("📷 Baca dari gambar", "Baca jadual dari gambar", "btn-guru gambar", window.JADUAL.mula));
     if (kod === "rph") window.RPH.papar(bar);
     if (kod === "kelas") panel.querySelectorAll('li[data-tab="Murid"]').forEach(function (li) {
@@ -287,7 +285,12 @@
         borang("HasilKerja", null, { Unit: u.dataset.unit, Kelas: P.kelasDipilih() || v(pertama, "Kelas") });
       }));
     });
-    if (kod === "rph" || kod === "pentaksiran") lipatAwam(kod, panel, bar);
+    if (kod !== "profil" && panel.querySelector(".alat .ikon-guru:not(.lebar)")) {
+      var ub = butang(ubahKod ? "✓ Siap" : "✏️ Edit atau padam", "Tunjuk atau sorok butang edit dan padam", "btn-guru kecil", function () {
+        ubahKod = ubahKod ? "" : kod; panel.classList.toggle("ubah", !!ubahKod); ub.textContent = ubahKod ? "✓ Siap" : "✏️ Edit atau padam";
+      }); bar.appendChild(ub);
+    }
+    if (kod === "rph" || kod === "pentaksiran" || kod === "rpt") lipatAwam(kod, panel, bar);
   }
 
   var alatGuru = { hantar: hantar, buka: buka, butang: butang, selesai: selesai, op: op, iso: iso, beritahu: beritahu, borang: borang };
@@ -313,11 +316,11 @@
         return hidup();
       }).then(function () {
         beritahu("Mod Guru aktif");
-        setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
+        setTimeout(function () { if (P.kod() === "profil") location.hash = "hariini"; if (P.kod() === "hariini" || location.hash === "#hariini") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
       });
     });
   };
   // Aplikasi dibuka semula selepas lama ditutup: kemas kini "Hari Ini" ikut masa sekarang
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && token && P.hias && P.kod() === "profil" && !d.open) window.RPH.hariIni(true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && token && P.hias && P.kod() === "hariini" && !d.open) window.RPH.hariIni(true); });
   if (token) hidup(); else butangMenu();
 })();

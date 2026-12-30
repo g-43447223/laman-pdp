@@ -16,8 +16,16 @@
     { kod: "hasil",       tab: "Hasil Kerja", tajuk: "Hasil Kerja Murid",           ikon: "🎨", warna: "#ca8a04", stk: ["🎨", "🏆", "🖍️", "🌟"] },
     { kod: "pentaksiran", tab: "Pentaksiran", tajuk: "Pentaksiran",                 ikon: "📊", warna: "#ea580c", stk: ["📊", "🏅", "🔍", "💯"] }
   ];
+  // Tab Hari Ini wujud hanya selepas guru log masuk
+  var HARI_INI = { kod: "hariini", tab: "Hari Ini", tajuk: "Hari Ini", ikon: "☀️", warna: "#4f46e5", stk: ["☀️", "✅", "⏰", "📚"] }, hashMula = location.hash.slice(1);
+  function susunTab() {
+    var ada = ELEMEN[0] === HARI_INI, guru = document.body.classList.contains("guru-on");
+    if (guru && !ada) { ELEMEN.unshift(HARI_INI); aktif = aktif === 0 && hashMula !== "profil" ? 0 : aktif + 1; }
+    else if (!guru && ada) { ELEMEN.shift(); aktif = Math.max(0, aktif - 1); hashMula = ""; }
+  }
   // Ikon besar untuk kad selain Profil (garisan putih, viewBox 64x64)
   var IKON_BESAR = {
+    hariini: '<circle cx="32" cy="32" r="11"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5"/>',
     dskp: '<path d="M8 15c8-4 16-4 24 2 8-6 16-6 24-2v33c-8-3-16-3-24 3-8-6-16-6-24-3z"/><path d="M32 17v34"/><path d="M14 24c4-1 8-1 12 1M14 32c4-1 8-1 12 1M38 25c4-2 8-2 12-1M38 33c4-2 8-2 12-1"/>',
     rpt: '<rect x="9" y="13" width="46" height="42" rx="8"/><path d="M9 25h46M21 8v10M43 8v10"/><g class="f"><circle cx="20" cy="34" r="2.6"/><circle cx="32" cy="34" r="2.6"/><circle cx="44" cy="34" r="2.6"/><circle cx="20" cy="45" r="2.6"/><circle cx="32" cy="45" r="2.6"/></g><path d="M40 45l3 3 6-6"/>',
     rph: '<rect x="13" y="11" width="38" height="46" rx="7"/><rect class="f" x="23" y="6" width="18" height="10" rx="4"/><path d="M21 28l4 4 7-7M21 43l4 4 7-7M37 30h7M37 45h7"/>',
@@ -34,7 +42,7 @@
   var CACHE_KEY = "lamanPdP.data.v1";
 
   var $ = function (s) { return document.querySelector(s); };
-  var skrolProgram = 0;
+  var betulPoster = null, skrolProgram = 0, leret = false; // leret: pengguna sendiri yang menggerakkan poster
   var D = null, T = {}, aktif = 0, sumber = "contoh", masaKemas = null;
 
   // ---------- Utiliti ----------
@@ -279,10 +287,10 @@
         "</div></article>";
     }).join("");
     $("#tabs").innerHTML = ELEMEN.map(function (e, i) {
-      return '<button class="tab" data-i="' + i + '">' + esc(namaTab(e)) + "</button>";
+      return '<button class="tab" data-i="' + i + '">' + esc(e.namaTab) + "</button>";
     }).join("");
     $("#menuList").innerHTML = ELEMEN.map(function (e, i) {
-      return '<button data-i="' + i + '">' + (e.kod === "profil" && modGuru() ? "🏠" : e.ikon) + " " + esc(namaTab(e)) + "</button>";
+      return '<button data-i="' + i + '">' + e.ikon + " " + esc(e.namaTab) + "</button>";
     }).join("");
   }
 
@@ -369,9 +377,8 @@
   }
 
   var DSKP_PRA = { Tahun: "Prasekolah", Tajuk: "Dokumen Kurikulum Prasekolah 2026", Catatan: "KPM · Pendidikan Islam bermula di halaman 67", Pautan: "https://drive.google.com/file/d/1JgZwOs4yL6VH6UrnuMkhSmFx56kJ0BiZ/view" };
-  function modGuru() { return document.body.classList.contains("guru-on"); }
-  function namaTab(e) { return e.kod === "profil" && modGuru() ? "Hari Ini" : e.namaTab; } // selepas log masuk, tab pertama ialah ruang kerja guru
   var PAPAR = {
+    hariini: function () { return ""; }, // kandungan dilukis oleh rph.js di atas panel
     profil: function () {
       var info = [["Jawatan", T.jawatan], ["Mata Pelajaran", T.mata_pelajaran], ["Sekolah", T.sekolah],
         ["Kelulusan", T.kelulusan], ["Pengalaman", T.pengalaman], ["Sesi", T.sesi], ["E-mel", T.emel]]
@@ -459,7 +466,7 @@
   function paparPanel() {
     var e = ELEMEN[aktif]; $("#panel").dataset.ruang = e.kod;
     $("#desc").textContent = e.penerangan;
-    $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.kod === "profil" && modGuru() ? "Tetapan dan sandaran" : e.tajukP) +
+    $("#panel").innerHTML = '<div class="panel-head"><span class="badge">' + e.ikon + "</span><div><h2>" + esc(e.tajukP) +
       "</h2><small>" + esc(T.mata_pelajaran || "") + "</small></div></div>" +
       (T.notis ? '<p class="contoh">' + nl(T.notis) + "</p>" : "") + '<div class="isi-awam">' + PAPAR[e.kod]() + "</div>";
     if (e.kod === "rpt" && window.MOD && window.RPH) window.MOD.rpt($("#panel"));
@@ -489,8 +496,13 @@
     if (tb) { var bar = $("#tabs"); bar.scrollTo({ left: tb.offsetLeft - (bar.clientWidth - tb.offsetWidth) / 2, behavior: "smooth" }); }
     if (skrol) {
       var card = document.querySelectorAll(".card")[aktif], car = $("#carousel");
-      skrolProgram = Date.now(); // abaikan peristiwa skrol semasa carousel bergerak sendiri
+      skrolProgram = Date.now(); leret = false; // abaikan peristiwa skrol semasa carousel bergerak sendiri
       car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: skrol === "segera" ? "instant" : "smooth" });
+      var kali = 0; clearInterval(betulPoster); betulPoster = setInterval(function () { // skrol lancar boleh terhenti separuh jalan; pastikan ikon sepadan dengan tab
+        var x = card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2;
+        if (++kali > 3 || leret || !card.isConnected) return clearInterval(betulPoster);
+        if (Math.abs(car.scrollLeft - x) > 2) { skrolProgram = Date.now(); car.scrollTo({ left: x, behavior: "instant" }); }
+      }, 500);
     }
     paparPanel();
     try { history.replaceState(null, "", "#" + e.kod); } catch (x) {}
@@ -511,7 +523,7 @@
   }
 
   function paparSemua() {
-    sediakan(); paparKepala(); paparCarousel(); paparFooter();
+    susunTab(); sediakan(); paparKepala(); paparCarousel(); paparFooter();
     setAktif(aktif, "segera");
     setStatus();
   }
@@ -519,10 +531,11 @@
   // ---------- Interaksi ----------
   function pasangInteraksi() {
     var car = $("#carousel"), tunggu = null;
+    ["pointerdown", "touchstart", "wheel"].forEach(function (n) { car.addEventListener(n, function () { leret = true; }, { passive: true }); });
     car.addEventListener("scroll", function () {
       clearTimeout(tunggu);
       tunggu = setTimeout(function () {
-        if (Date.now() - skrolProgram < 800 || !car.clientWidth) return; // tersembunyi dalam Mod Guru
+        if (!leret || Date.now() - skrolProgram < 800 || !car.clientWidth) return; // tersembunyi dalam Mod Guru
         var tengah = car.scrollLeft + car.clientWidth / 2, best = 0, jarak = 1e9;
         document.querySelectorAll(".card").forEach(function (c, j) {
           var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - tengah);

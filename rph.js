@@ -303,28 +303,30 @@
   }
 
   // ---------- Papan di tab RPH ----------
+  var hariBuka = {}, bukaLagi = false;
   function papar(selepas) {
     if (!REKOD) return;
     if (minggu < 1) minggu = mingguIni();
     var A = setahun(), semua = A.sesi, ks = semua.map(function (o) { return o.kelas; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
     if (ks.indexOf(kelas) < 0) kelas = "";
-    var pilihK = semua.filter(function (o) { return !kelas || o.kelas === kelas; }), ini = pilihK.filter(function (o) { return o.m === minggu; }), el = document.createElement("section"), nm = kelas || "semua kelas", hari = "";
+    var pilihK = semua.filter(function (o) { return !kelas || o.kelas === kelas; }), ini = pilihK.filter(function (o) { return o.m === minggu; }), hariTr = iso(new Date()), utama = ini.some(function (o) { return o.tarikh === hariTr; }) ? hariTr : (ini[0] || {}).tarikh, el = document.createElement("section"), nm = kelas || "semua kelas", hari = "";
     var lebih = ks.filter(function (k) { return (!kelas || k === kelas) && A.lebih[k + "|" + minggu].length; }).map(function (k) { return "<b>" + esc(k) + "</b>: " + A.lebih[k + "|" + minggu].map(function (l) { return esc(namaBidang(l)); }).join(", "); });
     el.className = "rph-auto";
-    el.innerHTML = '<div class="group-title">RPH ' + SESI + " 🔒 guru sahaja</div>" + (!INDEKS.length ? '<div class="empty">RPH setahun belum dimasukkan.<div class="rph-mula"></div></div>' :
+    el.innerHTML = (!INDEKS.length ? '<div class="empty">RPH setahun belum dimasukkan.<div class="rph-mula"></div></div>' :
       !ks.length ? '<div class="empty">Isi tab <b>Jadual</b> dan <b>Kelas</b> dahulu. RPH setahun akan tersusun sendiri mengikut jadual anda.</div>' :
       '<div class="chips">' + [""].concat(ks).map(function (k) { return '<button class="chip' + (k === kelas ? " on" : "") + '" data-k="' + esc(k) + '">' + esc(k || "Semua kelas") + "</button>"; }).join("") + "</div>" +
       '<div class="rph-nav"><button data-m="-1" aria-label="Minggu sebelum"' + (minggu < 2 ? " disabled" : "") + '>‹</button><select aria-label="Pilih minggu">' + MINGGU.map(function (x, i) {
         return '<option value="' + (i + 1) + '"' + (i + 1 === minggu ? " selected" : "") + ">Minggu " + (i + 1) + " · " + esc(P.tarikh(iso(hariKe(i + 1, 0)))) + "</option>";
       }).join("") + '</select><button data-m="1" aria-label="Minggu seterusnya"' + (minggu >= MINGGU.length ? " disabled" : "") + ">›</button></div>" +
-      '<div class="list">' + ini.map(function (o) {
-        var kepala = o.tarikh !== hari ? '<div class="rph-hari">' + o.hari + ", " + esc(P.tarikh(o.tarikh)) + "</div>" : ""; hari = o.tarikh;
+      ini.map(function (o, i) { // setiap hari satu lipatan; hari ini (atau hari pertama) sahaja yang terbuka
+        var n = ini.filter(function (x) { return x.tarikh === o.tarikh; }).length, buka = o.tarikh in hariBuka ? hariBuka[o.tarikh] : !!kelas || o.tarikh === utama;
+        var kepala = o.tarikh !== hari ? (i ? "</div></details>" : "") + '<details class="cls" data-hari="' + o.tarikh + '"' + (buka ? " open" : "") + "><summary><span>" + o.hari + ", " + esc(P.tarikh(o.tarikh)) + '</span><span class="n">' + n + ' kelas</span></summary><div class="list">' : ""; hari = o.tarikh;
         return kepala + '<button class="item rph' + (o.jalan ? "" : " cuti") + '" data-i="' + semua.indexOf(o) + '"><span class="ic">' + (o.jalan ? "📝" : "🏖️") + '</span><span class="tx"><small>' + esc([o.masa, o.kelas].join(" · ")) + "</small>" +
           (!o.jalan ? "<b>" + esc(o.cuti || "Kelas tidak berjalan") + "</b>" : o.ls.map(function (l) { var u = (o.ubah.f || {})[kod(l)] || {}; return '<b dir="auto">' + esc(u.tajuk || l.tajuk) + '</b><i class="tanda">' + esc(namaBidang(l)) + "</i>"; }).join("") || "<b>Pilih RPH</b>") +
           (o.jalan && o.sambung ? '<i class="tanda">Sambungan</i>' : "") + (o.jalan && siap(o) ? '<i class="tanda ok">Refleksi siap</i>' : "") + (o.jalan && (o.ubah.f || o.ubah.l) ? '<i class="tanda">Diubah</i>' : "") + "</span></button>" + window.MOD.baris(o, semua.indexOf(o));
-      }).join("") + "</div>" + (lebih.length ? '<p class="kecil">ℹ️ Tidak muat dalam jadual minggu ini: ' + lebih.join("; ") + ".</p>" : "") + '<div class="pbd-alat">' + pilihFormat() + '</div><p class="kecil">Tahun 4 hingga 6: susunan minggu ikut RPT Rozayus, isi daripada RPH 2027 Cikgu2Cikgu dalam Drive anda. Prasekolah: susunan dan isi disediakan laman ini berdasarkan Kurikulum Prasekolah 2026 KPM. Semak dan ubah suai sebelum digunakan.</p>') + '<section class="mod-ruang"></section><div class="group-title">RPH dikongsi (umum)</div>';
+      }).join("") + (ini.length ? "</div></details>" : "") + (lebih.length ? '<p class="kecil">ℹ️ Tidak muat dalam jadual minggu ini: ' + lebih.join("; ") + ".</p>" : "") + '<div class="pbd-alat"></div><section class="mod-ruang"></section><details class="cls rph-tetap"' + (bukaLagi ? " open" : "") + '><summary>⚙️ <span>Format dan RPH setahun</span></summary><div class="mod-dalam">' + pilihFormat() + '<p class="kecil">Tahun 4 hingga 6: susunan minggu ikut RPT Rozayus, isi daripada RPH 2027 Cikgu2Cikgu dalam Drive anda. Prasekolah: susunan dan isi disediakan laman ini berdasarkan Kurikulum Prasekolah 2026 KPM. Semak dan ubah suai sebelum digunakan.</p></div></details>');
     selepas.insertAdjacentElement("beforebegin", el);
-    window.MOD.papar(el.querySelector(".mod-ruang"), { m: minggu, f: ADA[minggu] || 0, sesi: ini.filter(function (o) { return o.jalan && o.ls.length && o.ls[0].m === ADA[minggu]; }), pelajaran: pelajaran });
+    if (el.querySelector(".mod-ruang")) window.MOD.papar(el.querySelector(".mod-ruang"), { m: minggu, f: ADA[minggu] || 0, sesi: ini.filter(function (o) { return o.jalan && o.ls.length && o.ls[0].m === ADA[minggu]; }), pelajaran: pelajaran });
     if (!INDEKS.length) { el.querySelector(".rph-mula").appendChild(U.butang("⬇️ Masukkan RPH dari Drive", "Masukkan RPH dari Drive", "btn-guru", import_)); return; }
     if (!ks.length) return;
     var alat = el.querySelector(".pbd-alat"), sedia = function (ss, fn) {
@@ -332,12 +334,14 @@
       U.beritahu("Menyediakan " + ss.length + " RPH…");
       ambilIsi(ss.reduce(function (a, o) { return a.concat(o.ls.map(function (l) { return { t: o.t, l: l }; })); }, [])).then(function () { fn(gabung(ss)); }).catch(function (e) { U.beritahu(e.message); });
     };
-    alat.querySelector("select").onchange = function (ev) { ingatFormat(ev.target.value); };
+    var lagi = el.querySelector(".rph-tetap"); lagi.ontoggle = function () { bukaLagi = lagi.open; };
+    lagi.querySelector("select").onchange = function (ev) { ingatFormat(ev.target.value); };
     alat.appendChild(U.butang("🖨️ Cetak minggu ini", "Cetak minggu ini", "btn-guru kecil", function () { sedia(ini, P.cetak); }));
     alat.appendChild(U.butang("📄 Word minggu ini", "Muat turun Word minggu ini", "btn-guru kecil", function () { sedia(ini, function (h) { word(h, "RPH " + nm + " minggu " + minggu); }); }));
-    alat.appendChild(U.butang("📚 Word setahun", "Muat turun Word setahun", "btn-guru kecil", function () { sedia(pilihK, function (h) { word(h, "RPH " + nm + " " + SESI); }); }));
+    lagi.querySelector(".mod-dalam").appendChild(U.butang("📚 Word setahun", "Muat turun Word setahun", "btn-guru kecil", function () { sedia(pilihK, function (h) { word(h, "RPH " + nm + " " + SESI); }); }));
     el.querySelector(".rph-nav select").onchange = function (ev) { minggu = +ev.target.value; P.papar(); };
     el.onclick = function (ev) {
+      var sm = ev.target.closest("[data-hari] > summary"); if (sm) { hariBuka[sm.parentNode.dataset.hari] = !sm.parentNode.open; return; }
       var b = ev.target.closest("button"); if (!b || window.MOD.klik(b, semua, pelajaran)) return;
       if (b.dataset.k !== undefined) { kelas = b.dataset.k; P.papar(); } else if (b.dataset.m) { minggu += +b.dataset.m; P.papar(); } else if (b.dataset.i) buka(semua[b.dataset.i]);
     };
@@ -346,7 +350,7 @@
   // ---------- Hari Ini: di atas Laman Utama ----------
   function siap(o) { return !!(o.rekod.Refleksi || o.rekod.Capai); }
   function hariIni(tunjuk) {
-    var utama = document.querySelector("main"), hero = utama.querySelector(".hero"), lama = utama.querySelector(".hari-ini"), sebelum = hero.getBoundingClientRect().top;
+    var utama = document.querySelector("main"), hero = utama.querySelector("#panel"), lama = utama.querySelector(".hari-ini"), sebelum = hero.getBoundingClientRect().top;
     if (lama) lama.remove();
     if (tunjuk && REKOD) utama.insertBefore(binaHariIni(), utama.querySelector("#panel"));
     // kandungan yang sedang dibaca tidak melompat apabila bahagian ini keluar atau hilang
@@ -405,12 +409,13 @@
   }
   function papanSemakan(el) {
     var a = semakan(); if (!a.length) return;
-    var s = document.createElement("section"); s.className = "semakan"; s.innerHTML = '<div class="group-title">🔧 Perlu dibetulkan (' + a.length + ")</div>";
-    a.forEach(function (x) {
+    var s = document.createElement("section"); s.className = "semakan"; s.innerHTML = '<div class="group-title">🔧 Perlu dibetulkan</div>';
+    a.slice(0, 1).forEach(function (x) {
       var k = document.createElement("div"); k.className = "mod-kad"; k.innerHTML = "<p>" + x.t + '</p><div class="mod-baris"></div>';
       x.b.forEach(function (b) { var t = document.createElement("button"); t.type = "button"; t.textContent = b[0]; t.onclick = function (ev) { ev.stopPropagation(); if (b[1]) b[1](); else { try { localStorage.setItem(KS, JSON.stringify(abai().concat(x.id))); } catch (e) {} hariIni(true); } }; k.querySelector(".mod-baris").appendChild(t); });
       s.appendChild(k);
     });
+    if (a.length > 1) s.insertAdjacentHTML("beforeend", '<p class="kecil">' + (a.length - 1) + " lagi akan keluar selepas ini.</p>"); // satu demi satu
     el.querySelector(".hi-kepala").insertAdjacentElement("afterend", s);
   }
   function binaHariIni() {

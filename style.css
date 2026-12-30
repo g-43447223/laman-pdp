@@ -272,7 +272,7 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .ikon-guru { white-space: nowrap; }
 .guru-on .item { flex-wrap: wrap; } .guru-on .item .tx { flex-basis: 55%; } .guru-on .item .alat { margin-left: auto; }
 .guru-on .slot { grid-template-columns: 100px 1fr auto; align-items: center; }
-.guru-on details.cls li { padding-right: 90px; position: relative; min-height: 44px; }
+.guru-on details.cls li { position: relative; min-height: 44px; } .guru-on .ubah details.cls li { padding-right: 90px; }
 .guru-on details.cls li .alat { position: absolute; right: 0; top: 0; }
 .borang { width: min(100% - 24px, 520px); max-height: min(88dvh, 760px); overflow: auto; border: 1px solid rgba(255,255,255,.9); border-radius: 28px; padding: 22px 20px 0;
   color: var(--ink); background: rgba(248,248,251,.94); box-shadow: 0 30px 80px rgba(20,30,80,.28); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); }
@@ -348,7 +348,9 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .pbd-ikon { cursor: pointer; margin-right: 8px; padding: 6px; border-radius: 10px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px var(--line); }
 #cetak { display: none; }
 @media print {
-  .cetak-on > *:not(#cetak) { display: none !important; } .cetak-on #cetak { display: block; color: #000; font-size: 12pt; } body.cetak-on { background: #fff; }
+  .cetak-on > *:not(#cetak) { display: none !important; } .cetak-on #cetak { display: block; color: #000; font-size: 12pt; } body.cetak-on { background: #fff; overflow: visible; }
+  /* 14 mm di tepi: 8 mm jidar halaman, 6 mm dalam dokumen supaya tepi masih selamat jika "Margins: None" dipilih */
+  @page { size: A4; margin: 13mm 8mm; } #cetak { padding: 0 6mm; } #cetak, #cetak * { box-sizing: border-box; max-width: 100%; } #cetak table { min-width: 0; } #cetak th, #cetak td { overflow-wrap: break-word; } #cetak .kelas-t th, #cetak .kelas-t td { font-size: 8pt; padding: 4px 3px; } #cetak .kelas-t th:first-child { width: 26%; }
   #cetak table { width: 100%; border-collapse: collapse; } #cetak th, #cetak td { border: 1px solid #555; padding: 5px; text-align: left; font-size: 10pt; } #cetak .tt { margin-top: 40px; }
 }
 .cls.rata { display: flex; align-items: center; gap: 12px; padding: 14px 15px; margin-bottom: 8px; border-radius: 18px; font-weight: 650; background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.85); }
@@ -431,6 +433,12 @@ details.cls ol { margin: 0; padding: 4px 18px 14px 44px; line-height: 1.95; bord
 .pra-t { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; } .pra-t td { border: 1px solid rgba(0,0,0,.35); padding: 6px 4px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; } .pra-solat { max-width: 100%; }
 .slaid .pra-slaid .pra-g { font-size: min(34vh, 30vw) !important; line-height: 1.2; } .slaid .pra-slaid .pra-solat { width: min(46vh, 60vw); height: min(46vh, 60vw); }
 @media print { #cetak .pra-t tr { break-inside: avoid; } #cetak .pra-t td { text-align: center; vertical-align: middle; padding: 2px 4px; } #cetak .pra-t .ar { line-height: 1.3; } }
-/* Mod Guru: ruang kerja sahaja. Poster, aluan, notis, maklumat profil dan kaki laman untuk pelawat disembunyikan */
-.guru-on .hero, .guru-on .desc, .guru-on .footer, .guru-on .panel > .contoh, .guru-on [data-ruang="profil"] .isi-awam { display: none; }
+/* Mod Guru: ruang kerja sahaja. Ikon besar kekal; aluan, notis, maklumat profil dan kaki laman untuk pelawat disembunyikan */
+.guru-on .desc, .guru-on .footer, .guru-on .panel-head, .guru-on #btnHome, .guru-on .panel > .contoh, [data-ruang="hariini"] { display: none; }
 .guru-on main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); } .guru-on .panel { margin-top: 16px; } .guru-on .lipat { margin-top: 22px; } .guru-on .lipat .bar-guru { margin: 4px 12px 12px; } .guru-on .lipat .isi-awam { padding: 0 12px 12px; }
+/* Edit dan padam keluar hanya selepas "Edit atau padam" ditekan */
+.guru-on .panel:not(.ubah) .alat .ikon-guru:not(.lebar) { display: none; }
+.bar-guru { display: flex; flex-wrap: wrap; gap: 8px; } .bar-guru .btn-guru.kecil, .bar-guru .btn-guru.gambar { margin: 0; } .bar-guru .btn-guru.kecil { padding: 11px 16px; }
+.cls .list { padding: 0 10px 10px; } .cls .mod-dalam { padding: 0 10px 6px; } .semakan .kecil { margin: 6px 4px 0; } details.cls summary .n { white-space: nowrap; }
+.rph-auto > .pbd-alat { margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px; } .rph-auto > .pbd-alat .btn-guru.kecil, .mod-dalam > .btn-guru.kecil { margin: 0 0 8px; } .rph-auto .mod-ruang { margin-top: 0; }
+.cls .analisis, .cls .pbd-dalam { padding: 0 12px 10px; } .pbd > details.cls { margin-top: 14px; }

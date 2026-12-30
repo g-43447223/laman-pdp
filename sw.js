@@ -1,5 +1,5 @@
 // Service worker: membolehkan laman dibuka tanpa internet (PWA). Tidak perlu diubah.
-var CACHE = "laman-pdp-v26";
+var CACHE = "laman-pdp-v27";
 var ASAS = ["./", "index.html", "style.css", "app.js", "pbd.js", "instrumen.js", "data/instrumen.js", "pra.js", "modul.js", "data/susunan.js", "data/bahan.json", "data/modul4.txt", "data/modul5.txt", "data/modul6.txt", "rph.js", "jadual.js", "urus.js", "tetapan.js", "data/contoh.js", "manifest.json",
   "gambar/guru.png", "gambar/logo-sekolah.png", "gambar/ikon-192.png", "gambar/ikon-512.png"];
 
