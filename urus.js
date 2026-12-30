@@ -316,7 +316,7 @@
         return hidup();
       }).then(function () {
         beritahu("Mod Guru aktif");
-        setTimeout(function () { if (P.kod() === "profil") location.hash = "hariini"; if (P.kod() === "hariini" || location.hash === "#hariini") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
+        setTimeout(function () { if (P.kod() === "profil") window.scrollTo({ top: 0, behavior: "instant" }); else P.keKandungan(true); }, 150);
       });
     });
   };

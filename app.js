@@ -19,9 +19,10 @@
   // Tab Hari Ini wujud hanya selepas guru log masuk
   var HARI_INI = { kod: "hariini", tab: "Hari Ini", tajuk: "Hari Ini", ikon: "☀️", warna: "#4f46e5", stk: ["☀️", "✅", "⏰", "📚"] }, hashMula = location.hash.slice(1);
   function susunTab() {
-    var ada = ELEMEN[0] === HARI_INI, guru = document.body.classList.contains("guru-on");
-    if (guru && !ada) { ELEMEN.unshift(HARI_INI); aktif = aktif === 0 && hashMula !== "profil" ? 0 : aktif + 1; }
-    else if (!guru && ada) { ELEMEN.shift(); aktif = Math.max(0, aktif - 1); hashMula = ""; }
+    var ada = ELEMEN[1] === HARI_INI, // Profil dahulu, kemudian Hari Ini
+      guru = document.body.classList.contains("guru-on");
+    if (guru && !ada) { ELEMEN.splice(1, 0, HARI_INI); aktif = aktif > 0 ? aktif + 1 : hashMula === "hariini" ? 1 : 0; }
+    else if (!guru && ada) { ELEMEN.splice(1, 1); aktif = Math.max(0, aktif - 1); hashMula = ""; }
   }
   // Ikon besar untuk kad selain Profil (garisan putih, viewBox 64x64)
   var IKON_BESAR = {
@@ -383,7 +384,9 @@
       var info = [["Jawatan", T.jawatan], ["Mata Pelajaran", T.mata_pelajaran], ["Sekolah", T.sekolah],
         ["Kelulusan", T.kelulusan], ["Pengalaman", T.pengalaman], ["Sesi", T.sesi], ["E-mel", T.emel]]
         .filter(function (x) { return x[1]; });
-      var kelas = (D.Kelas || []).map(function (r) { return v(r, "Kelas"); }).filter(Boolean);
+      var kelas = [], susun = (D.Kelas || []).map(function (r) { return v(r, "Kelas"); }).filter(Boolean); // ikut Jadual; tab Kelas hanya jika Jadual kosong
+      (D.Jadual || []).forEach(function (r) { kelasBaris(r).forEach(function (k) { if (kelas.indexOf(k) < 0) kelas.push(k); }); });
+      if (!kelas.length) kelas = susun; else kelas.sort(function (a, b) { return a.localeCompare(b, "ms", { numeric: true }); });
       return (T.kata_aluan ? '<p class="lead">' + nl(T.kata_aluan) + "</p>" : "") +
         '<dl class="info">' + info.map(function (x) {
           var val = x[0] === "E-mel" ? '<a href="mailto:' + esc(x[1]) + '">' + esc(x[1]) + "</a>" : nl(x[1]);

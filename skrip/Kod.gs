@@ -19,6 +19,7 @@ var BIDANG = ["Al-Quran: Bacaan", "Al-Quran: Hafazan", "Al-Quran: Kefahaman", "H
 // Fail Word RPH 2027 Kumpulan B dalam Drive (perkongsian Cikgu2Cikgu)
 var FAIL_RPH = { "4": "1fjEnPQPNcpDgwzwvYv_4MsjsFTyT4VXY", "5": "17XN0GyhpyJkbjod878yZl4dgVL4oPxZd", "6": "1Igm87UJqZQNkaqV01G6dqOIsLdGjnPPB" };
 var FOLDER_GAMBAR = "Laman PdP - Gambar", FOLDER_SANDARAN = "Laman PdP - Sandaran (SULIT)", SANDARAN_HARI = 7, SANDARAN_MAKS = 8;
+var FOLDER_RPH = "Laman PdP - RPH Mingguan";
 var HARI_SESI = 30, CUBA_MAKS = 8, KUNCI_SAAT = 900;
 
 function onOpen() {
@@ -106,6 +107,7 @@ function doPost(e) {
     if (q.aksi === "bahan") return json_({ ok: true, bahan: bahan_(q) });
     if (q.aksi === "sandar") return json_({ ok: true, sandaran: sandar_(q.paksa === true) });
     if (q.aksi === "gambar") return json_({ ok: true, pautan: simpanGambar_(q) });
+    if (q.aksi === "failrph") return json_({ ok: true, fail: simpanRPH_(q) });
     if (q.aksi === "keluar") { buangSesi_(String(q.token)); return json_({ ok: true }); }
     var kerja = { tambah: tambah_, ubah: ubah_, padam: padam_, unit: unit_, tetapan: tetapan_, nilai: nilai_, keseluruhan: keseluruhan_, rph: rph_, "import": import_, jadual: jadual_ }[q.aksi];
     if (!kerja) throw new Error("Arahan tidak dikenali.");
@@ -498,6 +500,23 @@ function simpanGambar_(q) {
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
   catch (x) { f.setTrashed(true); throw new Error("Google tidak membenarkan gambar dikongsi dari akaun ini."); }
   return "https://drive.google.com/file/d/" + f.getId() + "/view";
+}
+// RPH mingguan untuk Google Classroom. Fail peribadi; fail lama tidak diganti kerana mungkin sudah dilampirkan dalam Classroom.
+function folderRPH_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty("folderRPH");
+  if (id) try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {}
+  var baru = DriveApp.createFolder(FOLDER_RPH);
+  p.setProperty("folderRPH", baru.getId());
+  return baru;
+}
+function simpanRPH_(q) {
+  var isi = String(q.isi || ""), asal = String(q.nama || "").replace(/[\\\/:*?"<>|\x00-\x1f]/g, "-").trim().slice(0, 120);
+  if (!/^RPH Minggu \d{1,2} /.test(asal)) throw new Error("Nama fail RPH tidak sah.");
+  if (isi.slice(0, 5) !== "UEsDB" || isi.length > 8e6) throw new Error("Fail RPH tidak sah.");
+  var f = folderRPH_(), nama = asal + ".docx";
+  for (var i = 2; f.getFilesByName(nama).hasNext() && i < 50; i++) nama = asal + " - versi " + i + ".docx";
+  var b = f.createFile(Utilities.newBlob(Utilities.base64Decode(isi), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", nama));
+  return { nama: nama, namaFolder: FOLDER_RPH, pautan: "https://drive.google.com/file/d/" + b.getId() + "/view" };
 }
 // Pindah ke Sampah Drive (boleh dipulihkan 30 hari). Hanya fail dalam folder gambar laman ini.
 function buangGambar_(pautan) {

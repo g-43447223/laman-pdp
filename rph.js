@@ -339,12 +339,34 @@
     alat.appendChild(U.butang("🖨️ Cetak minggu ini", "Cetak minggu ini", "btn-guru kecil", function () { sedia(ini, P.cetak); }));
     alat.appendChild(U.butang("📄 Word minggu ini", "Muat turun Word minggu ini", "btn-guru kecil", function () { sedia(ini, function (h) { word(h, "RPH " + nm + " minggu " + minggu); }); }));
     lagi.querySelector(".mod-dalam").appendChild(U.butang("📚 Word setahun", "Muat turun Word setahun", "btn-guru kecil", function () { sedia(pilihK, function (h) { word(h, "RPH " + nm + " " + SESI); }); }));
+    var hb = U.butang("📤 Hantar RPH minggu ini", "Simpan RPH minggu ini ke Drive untuk Google Classroom", "btn-guru", function () { hantarRPH(semua.filter(function (o) { return o.m === minggu; }), minggu, sedia); });
+    alat.insertBefore(hb, alat.firstChild);
     el.querySelector(".rph-nav select").onchange = function (ev) { minggu = +ev.target.value; P.papar(); };
     el.onclick = function (ev) {
       var sm = ev.target.closest("[data-hari] > summary"); if (sm) { hariBuka[sm.parentNode.dataset.hari] = !sm.parentNode.open; return; }
       var b = ev.target.closest("button"); if (!b || window.MOD.klik(b, semua, pelajaran)) return;
       if (b.dataset.k !== undefined) { kelas = b.dataset.k; P.papar(); } else if (b.dataset.m) { minggu += +b.dataset.m; P.papar(); } else if (b.dataset.i) buka(semua[b.dataset.i]);
     };
+  }
+
+  // ---------- Hantar ke Google Classroom ----------
+  // RPH semua kelas minggu itu disimpan ke folder peribadi dalam Drive guru; guru melampirkannya sendiri dalam Classroom.
+  function hantarRPH(ss, m, sedia) {
+    sedia(ss, function (h) {
+      var a = P.tarikh(iso(hariKe(m, 0))), z = P.tarikh(iso(hariKe(m, 4))), nama = ("RPH Minggu " + m + " (" + a + " - " + z + ") " + P.tetapan("nama_guru")).replace(/[\\/:*?"<>|]/g, "-").trim(), fail = window.DOCX(h);
+      U.beritahu("Menyimpan ke Drive…");
+      baca64(fail).then(function (b) { return U.hantar({ aksi: "failrph", nama: nama, isi: b }); }).then(function (r) { siapHantar(r.fail); }, function (e) {
+        if (!/Arahan tidak dikenali/.test(e.message)) { U.beritahu(e.message); return; }
+        // skrip Google belum dikemas kini: muat turun fail, guru memuat naik sendiri
+        var x = document.createElement("a"); x.href = URL.createObjectURL(fail); x.download = nama + ".docx"; x.click(); setTimeout(function () { URL.revokeObjectURL(x.href); }, 5000); siapHantar(null, nama);
+      });
+    });
+  }
+  function baca64(b) { return new Promise(function (ok, gagal) { var f = new FileReader(); f.onload = function () { ok(f.result.split(",")[1]); }; f.onerror = function () { gagal(new Error("Fail tidak dapat dibaca.")); }; f.readAsDataURL(b); }); }
+  function siapHantar(f, nama) {
+    U.buka(f ? "✅ RPH disimpan dalam Drive" : "✅ RPH dimuat turun", '<p><b>' + esc(f ? f.nama : nama + ".docx") + "</b></p><ol><li>Buka Google Classroom dan tugasan RPH minggu ini.</li><li>" +
+      (f ? "Tekan <b>Tambah</b>, kemudian <b>Google Drive</b>.</li><li>Pilih fail di atas dalam folder <b>" + esc(f.namaFolder) + "</b>." : "Tekan <b>Tambah</b>, kemudian <b>Fail</b>.</li><li>Pilih fail di atas daripada <b>Muat turun</b>.") +
+      "</li><li>Tekan <b>Hantar</b>.</li></ol>" + (f ? '<p><a href="' + esc(f.pautan) + '" target="_blank" rel="noopener">👁️ Semak fail dahulu</a></p>' : ""), "Buka Google Classroom", function () { window.open("https://classroom.google.com/", "_blank", "noopener"); });
   }
 
   // ---------- Hari Ini: di atas Laman Utama ----------
