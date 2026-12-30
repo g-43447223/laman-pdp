@@ -7,7 +7,12 @@
   "use strict";
   var P = window.PDP, esc = P.esc, v = P.v, U = null;
   var PUSTAKA = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js", SIDIK = "sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM";
-  var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"], SUBJEK = ["Pendidikan Islam", "Al-Quran", "Ulum Syariah", "Tasmik", "Jawi"];
+  var HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"], SUBJEK = ["Pendidikan Islam", "Al-Quran", "Ulum Syariah", "Tasmik", "Jawi", "Perhimpunan", "Etika dan Kerohanian"];
+  // Jadual rasmi guru sesi 2027 (30 waktu). Dipasang selepas guru menyemak.
+  var J2027 = ["0|7:20|7:50|6D|Perhimpunan", "0|8:50|9:50|6W|Al-Quran|K1P", "0|10:40|11:40|6D|Tasmik", "0|11:40|12:10|6D|Jawi", "1|8:20|8:50|6G|Al-Quran", "1|8:50|9:50|5B|Al-Quran", "1|10:40|11:40|6W|Tasmik", "1|12:10|13:10|6D|Ulum Syariah",
+    "2|8:20|9:20|IS|Pendidikan Islam|Prasekolah", "2|9:20|9:50|6W|Al-Quran|K1P", "2|9:50|11:10|5H|Al-Quran|Rehat 10:20 - 10:40", "3|8:20|9:20|6G|Al-Quran", "3|9:20|10:20|6G|Tasmik", "3|10:40|11:10|5B|Al-Quran", "3|11:40|12:40|6D|Al-Quran",
+    "4|7:20|7:50|6D|Etika dan Kerohanian", "4|9:50|11:10|IS|Pendidikan Islam|Prasekolah, rehat 10:20 - 10:40", "4|11:10|11:40|5H|Al-Quran", "4|11:40|12:10|6D|Al-Quran"];
+  var NAMA_KELAS = { "5B": "5 Bestari", "5H": "5 Harmoni", "6D": "6 Dedikasi", "6G": "6 Gemilang", "6W": "6 Wawasan", IS: "Ibnu Sina" };
   var POLA = [["ISNIN", "ISN", "MONDAY", "MON"], ["SELASA", "SEL", "TUESDAY", "TUE"], ["RABU", "RAB", "WEDNESDAY", "WED"], ["KHAMIS", "KHA", "KHM", "THURSDAY", "THU"], ["JUMAAT", "JUM", "JMT", "FRIDAY", "FRI"]];
 
   // ---------- Pembaca teks ----------
@@ -91,9 +96,10 @@
   }
   function garisan(g) { // garisan jadual = larian gelap yang panjang; kemudian dipadam supaya tidak mengganggu bacaan
     var W = g.W, H = g.H, n = g.n, h = new Uint8Array(W * H), t = new Uint8Array(W * H), x, y, m, i, pH = Math.round(W / 22), pT = Math.round(H / 24);
-    function gelap(i) { return n[i] < 175; }
-    for (y = 1; y < H - 1; y++) for (x = 0, m = 0; x <= W; x++) { i = y * W + x; if (x < W && (gelap(i) || gelap(i - W) || gelap(i + W))) m++; else { if (m >= pH) for (var a = x - m; a < x; a++) h[y * W + a] = 1; m = 0; } }
-    for (x = 1; x < W - 1; x++) for (y = 0, m = 0; y <= H; y++) { i = y * W + x; if (y < H && (gelap(i) || gelap(i - 1) || gelap(i + 1))) m++; else { if (m >= pT) for (var b = y - m; b < y; b++) t[b * W + x] = 1; m = 0; } }
+    // d: garisan nipis berwarna cerah dikira juga jika lebih gelap daripada kedua-dua belahnya (petikan skrin, Excel, petak berwarna)
+    function gelap(i, d) { return n[i] < 175 || (n[i] + 10 < n[i - d] && n[i] + 10 < n[i + d]); }
+    for (y = 1; y < H - 1; y++) for (x = 0, m = 0; x <= W; x++) { i = y * W + x; if (x < W && (gelap(i, W * 4) || gelap(i - W, W * 4) || gelap(i + W, W * 4))) m++; else { if (m >= pH) for (var a = x - m; a < x; a++) h[y * W + a] = 1; m = 0; } }
+    for (x = 1; x < W - 1; x++) for (y = 0, m = 0; y <= H; y++) { i = y * W + x; if (y < H && (gelap(i, 4) || gelap(i - 1, 4) || gelap(i + 1, 4))) m++; else { if (m >= pT) for (var b = y - m; b < y; b++) t[b * W + x] = 1; m = 0; } }
     var c = document.createElement("canvas"), k = c.getContext("2d"), im; c.width = W; c.height = H; im = k.createImageData(W, H);
     var pd = new Uint8Array(W * H), e; // lebarkan sedikit supaya sisa tepi garisan turut hilang
     for (y = 3; y < H - 3; y++) for (x = 3; x < W - 3; x++) { i = y * W + x; if (h[i]) for (e = -3; e <= 3; e++) pd[i + e * W] = 1; if (t[i]) for (e = -3; e <= 3; e++) pd[i + e] = 1; }
@@ -126,6 +132,8 @@
     return o;
   }
   function subjekApa(s) {
+    s = s.replace(/\(\s*K1P\s*\)?/i, " ").trim(); // kod ringkas jadual sekolah
+    if (/^[QO0]U[RA]$/i.test(s)) return "Al-Quran"; if (/^TA[S5]$/i.test(s)) return "Tasmik"; if (/^(P|PERH.*)$/i.test(s)) return "Perhimpunan"; if (/^(E[DO0]K|ETIKA.*)$/i.test(s)) return "Etika dan Kerohanian";
     if (/TA[S5]M[I1l]|KHATAM/i.test(s)) return "Tasmik"; if (/\b[JI]?[A4]W[I1l!|]\b|J[A4]W/i.test(s)) return "Jawi"; if (/[QO0]UR.?[A4]?N/i.test(s)) return "Al-Quran"; if (/ULUM|SYARIAH/i.test(s)) return "Ulum Syariah";
     if (/ISLAM|\bP\.?\s?[I1l]\.?\b|\bPAI\b|\bP\.?\s?ISL/i.test(s)) return "Pendidikan Islam";
     return s.replace(/[^A-Za-zÀ-ÿ0-9 .()&/-]/g, "").trim();
@@ -143,6 +151,7 @@
       }
       if (b) lain.push(b);
     });
+    if ((!kelas || /^1S$/.test(kelas)) && lain.length) { var pr = /^1S$/.test(kelas) ? "IS" : lain.length > 1 && /^([Il|1]S|IBNU.*)$/i.test(lain[lain.length - 1]) ? lain.pop() && "IS" : ""; if (pr) kelas = pr; } // kelas prasekolah tiada nombor tahun
     return { kelas: kelas, subjek: subjekApa(lain.join(" ")), masa: masa };
   }
   function samakan(rs, kenal) { // betulkan ejaan kelas yang hampir sama
@@ -277,9 +286,9 @@
   // ---------- Muka 2: semak dan simpan ----------
   function jam(m) { return m == null ? "" : ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
   function teksMasa(j) { var a = j.split(":"); return ((+a[0] + 11) % 12 + 1) + ":" + a[1]; }
-  function semak(rs, src) {
+  function semak(rs, src, tajuk) {
     var op = U.op(), lama = (P.data().Jadual || []).length;
-    U.buka("Semak jadual", '<p>Sistem jumpa <b>' + rs.length + ' waktu</b>. Bandingkan dengan gambar dan betulkan jika perlu.</p><details class="jg-lihat"><summary>Lihat gambar</summary><div><img src="' + esc(src) + '" alt="Gambar jadual"></div></details>' +
+    U.buka("Semak jadual", (tajuk ? "<p>" + tajuk + "</p>" : '<p>Sistem jumpa <b>' + rs.length + ' waktu</b>. Bandingkan dengan gambar dan betulkan jika perlu.</p><details class="jg-lihat"><summary>Lihat gambar</summary><div><img src="' + esc(src) + '" alt="Gambar jadual"></div></details>') +
       '<datalist id="jg-kelas">' + kelasAda().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + '</datalist><div class="jg-senarai"></div><div class="jg-tambah"></div>' +
       '<p class="kecil jg-baharu" role="status"></p>' + (lama ? '<label class="jg-ganti"><input type="checkbox" name="_ganti" checked> <span>Ganti jadual sekarang (' + lama + " baris lama dibuang)</span></label>" : ""), "Simpan jadual", function (f) {
       var s = [];
@@ -287,15 +296,15 @@
         var g = function (n) { return b.querySelector('[data-n="' + n + '"]'); }; if (!g("guna").checked) return;
         ["mula", "tamat", "kelas", "subjek"].forEach(function (n) { if (!g(n).value.trim()) { g(n).focus(); throw new Error("Lengkapkan masa, kelas dan subjek, atau buang tanda pada baris itu."); } });
         if (g("tamat").value <= g("mula").value) { g("tamat").focus(); throw new Error("Masa tamat mesti selepas masa mula."); }
-        s.push({ Hari: g("hari").value, Masa: teksMasa(g("mula").value) + " - " + teksMasa(g("tamat").value), Kelas: g("kelas").value.trim(), Subjek: g("subjek").value.trim(), Catatan: "" });
+        s.push({ Hari: g("hari").value, Masa: teksMasa(g("mula").value) + " - " + teksMasa(g("tamat").value), Kelas: g("kelas").value.trim(), Subjek: g("subjek").value.trim(), Catatan: b.dataset.nota || "" });
       });
       if (!s.length) throw new Error("Tiada baris dipilih.");
-      return U.hantar({ aksi: "jadual", op: op, ganti: !!(f.elements._ganti && f.elements._ganti.checked), senarai: s, kelas: baharu(f).map(function (k) { return { Kelas: k, Tahun: "Tahun " + k.charAt(0) }; }) }).then(function (r) { U.selesai(r, false, "Jadual disimpan"); });
+      return U.hantar({ aksi: "jadual", op: op, ganti: !!(f.elements._ganti && f.elements._ganti.checked), senarai: s, kelas: baharu(f).map(function (k) { return { Kelas: k, Tahun: /^[1-6]/.test(k) ? "Tahun " + k.charAt(0) : "Prasekolah", Catatan: NAMA_KELAS[k] || "" }; }) }).then(function (r) { U.selesai(r, false, "Jadual disimpan"); });
     });
     var f = document.querySelector("dialog.borang form"), sn = f.querySelector(".jg-senarai");
     function baharu(f) {
       var ada = kelasAda().map(function (k) { return k.toLowerCase(); }), o = [];
-      [].forEach.call(f.querySelectorAll(".jg-baris"), function (b) { var k = b.querySelector('[data-n="kelas"]').value.trim(); if (b.querySelector('[data-n="guna"]').checked && /^[1-6]/.test(k) && ada.indexOf(k.toLowerCase()) < 0) { ada.push(k.toLowerCase()); o.push(k); } });
+      [].forEach.call(f.querySelectorAll(".jg-baris"), function (b) { var k = b.querySelector('[data-n="kelas"]').value.trim(); if (b.querySelector('[data-n="guna"]').checked && k && ada.indexOf(k.toLowerCase()) < 0) { ada.push(k.toLowerCase()); o.push(k); } });
       return o;
     }
     function kemas() {
@@ -305,7 +314,7 @@
       if (b.length) a.push("Kelas baharu akan ditambah ke tab Kelas: " + b.join(", ") + "."); f.querySelector(".jg-baharu").innerHTML = a.map(esc).join("<br>");
     }
     function tambah(r) {
-      var b = document.createElement("div"), sj = SUBJEK.indexOf(r.subjek) < 0 && r.subjek ? SUBJEK.concat(r.subjek) : SUBJEK; b.className = "jg-baris" + (r.ragu ? " ragu" : "") + (r.tiada ? " tiada" : "");
+      var b = document.createElement("div"), sj = SUBJEK.indexOf(r.subjek) < 0 && r.subjek ? SUBJEK.concat(r.subjek) : SUBJEK; b.className = "jg-baris" + (r.ragu ? " ragu" : "") + (r.tiada ? " tiada" : ""); b.dataset.nota = r.nota || "";
       b.innerHTML = '<input type="checkbox" data-n="guna" aria-label="Guna baris ini"' + (r.teks && !/isl|agama|\bp\.?a?i\b|kosong/i.test(r.teks) ? "" : " checked") + '><div><div class="jg-dua"><select data-n="hari" aria-label="Hari">' + HARI.map(function (h, i) { return "<option" + (i === r.hari ? " selected" : "") + ">" + h + "</option>"; }).join("") +
         '</select><input data-n="kelas" list="jg-kelas" aria-label="Kelas" placeholder="Kelas" value="' + esc(r.kelas) + '"></div><div class="jg-dua"><span class="jg-masa"><input type="time" data-n="mula" aria-label="Mula" value="' + jam(r.s) + '"><input type="time" data-n="tamat" aria-label="Tamat" value="' + jam(r.e) + '"></span><select data-n="subjek" aria-label="Subjek">' +
         sj.map(function (x) { return "<option" + (x === r.subjek ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></div>" + (r.ragu ? '<small class="jg-ragu">⚠️ Masa kurang jelas dalam gambar. Sila semak.</small>' : "") + (r.teks ? '<small class="jg-ragu">⚠️ Subjek tidak dikenali' + (r.teks === "kosong" ? "" : ' ("' + esc(r.teks) + '")') + '. Pilih subjek dan tandakan baris ini jika ia kelas anda.</small>' : "") + (r.tiada ? '<small class="jg-ragu">⚠️ Nama kelas tidak terbaca. Sila isi.</small>' : "") + "</div>";
@@ -315,5 +324,9 @@
     f.querySelector(".jg-tambah").appendChild(U.butang("＋ Tambah baris", "Tambah baris", "btn-guru kecil", function () { tambah({ hari: 0, kelas: "", subjek: SUBJEK[0] }).querySelector('[data-n="kelas"]').focus(); }));
   }
 
-  window.JADUAL = { sambung: function (u) { U = u; }, mula: mula, baca: function (im, p) { return sediaPekerja().then(function () { return bacaPusing(im, p || 0); }); } };
+  function pasang2027() {
+    var m = function (j) { var a = j.split(":"); return +a[0] * 60 + +a[1]; };
+    semak(J2027.map(function (x) { var a = x.split("|"); return { hari: +a[0], s: m(a[1]), e: m(a[2]), kelas: a[3], subjek: a[4], nota: a[5] || "", teks: "" }; }), "", "Ini jadual yang anda beri: <b>30 waktu, 6 kelas</b>. IS ialah Prasekolah Ibnu Sina. Waktu yang bersambung digabungkan. Semak sekali lalu, kemudian tekan <b>Simpan jadual</b>.");
+  }
+  window.JADUAL = { pasang2027: pasang2027, sambung: function (u) { U = u; }, mula: mula, baca: function (im, p) { return sediaPekerja().then(function () { return bacaPusing(im, p || 0); }); } };
 })();

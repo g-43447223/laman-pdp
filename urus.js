@@ -98,7 +98,7 @@
   // ---------- Medan borang ----------
   function lajur(tab, n) { return (P.data()[tab] || []).map(function (r) { return v(r, n); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
   function tahunSemua() {
-    return ["Tahun 4", "Tahun 5", "Tahun 6"].concat(lajur("Kelas", "Tahun")).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+    return ["Prasekolah", "Tahun 4", "Tahun 5", "Tahun 6"].concat(lajur("Kelas", "Tahun")).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
   }
   function iso(s) {
     var x = s ? P.keTarikh(s) : new Date(); if (isNaN(x)) return "";

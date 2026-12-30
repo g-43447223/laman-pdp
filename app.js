@@ -189,7 +189,7 @@
     data: function () { return D; },
     kod: function () { return ELEMEN[aktif].kod; },
     kelasDipilih: function () { return pilihan[ELEMEN[aktif].kod] || ""; },
-    kelasBaris: kelasBaris, tarikh: tarikh, tetapan: function (k) { return T[k] || ""; },
+    kelasBaris: kelasBaris, tarikh: tarikh, tetapan: function (k) { return T[k] || ""; }, namaTahun: namaTahun,
     papar: function () { paparPanel(); }, keKandungan: keKandungan,
     status: setStatus,
     guna: function (data, semua) {
@@ -339,6 +339,7 @@
     return p !== q ? (p ? 1 : -1) : a.localeCompare(b, "ms", { numeric: true });
   }
 
+  function namaTahun(t) { return t === "P" ? "Prasekolah" : "Tahun " + t; }
   function dokumen(tab, rows, kumpulLajur, ikon) {
     if (!rows.length) return kosong(tab);
     var kump = {}, urutan = [];
